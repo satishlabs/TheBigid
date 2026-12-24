@@ -59,7 +59,7 @@ docker compose -f deploy/docker/docker-compose.yml up --build
 - OpenAPI JSON: http://localhost:8088/api/v1/openapi
 - Jenkins: http://localhost:8080
 - PostgreSQL: `localhost:5435`, database `bigid`, user `bigid`, password `bigid`
-- Adminer: http://localhost:8085
+- Adminer: http://localhost:8085 (opens the BIGID database and table rows automatically)
 - Database browser: http://localhost:8088/admin/database after logging in as `admin` / `password1`
 
 Host port 5432 is the machine PostgreSQL, which does not contain the BIGID database. Adminer opens the Compose database automatically. `make db` prints tables, row counts, users, and posts.
@@ -97,7 +97,7 @@ Repository: https://github.com/satishlabs/TheBigid
 
 Jenkins is the host controller at http://localhost:8080.
 
-The `bigid` job checks out https://github.com/satishlabs/TheBigid.git, then tests, packages, builds `prasadsatish06/thebigid:<service>-<tag>` images, and pushes them to Docker Hub. After a successful build it deploys **dev** (Compose) automatically. **Staging** and **production** wait for a Jenkins approval before Kubernetes is deployed. If the cluster API is down, the job starts Minikube and continues the deploy. It polls GitHub every 2 minutes, so a commit that is pushed to `master` starts the pipeline without a manual build.
+The `bigid` job checks out https://github.com/satishlabs/TheBigid.git, then tests, packages, builds `prasadsatish06/thebigid:<service>-<tag>` images, and pushes them to Docker Hub. After a successful build it deploys **dev** (Compose) automatically. **Staging** and **production** wait for a Jenkins approval before Kubernetes is deployed. If the cluster API is down, the job starts Minikube and continues the deploy. It polls GitHub every minute, so a commit that is pushed to `master` starts the pipeline without a manual build. Run `make jenkins-sync` if the job is not yet attached to GitHub.
 
 ### Kubernetes
 
@@ -115,6 +115,14 @@ kubectl apply -k deploy/k8s
 ```
 
 The numbered files keep namespace and secrets ahead of the workloads. Ingress sends `/` to the frontend and `/api` to the gateway. On Minikube you can also open the UI at `http://$(minikube ip):30088`.
+
+To see the pods in Kubernetes Dashboard:
+
+```bash
+make k8s-dashboard
+```
+
+Then open http://127.0.0.1:8443, paste the printed token, and select the `bigid` namespace.
 
 ## Packaging
 

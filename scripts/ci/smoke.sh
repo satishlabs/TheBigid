@@ -7,14 +7,19 @@ COMPOSE_BASE="${BIGID_SMOKE_BASE:-http://localhost:8088}"
 check() {
   local url="$1"
   local expect="${2:-200}"
-  local code
-  code="$(curl -sS -o /tmp/bigid-smoke.out -w '%{http_code}' --max-time 15 "$url" || true)"
-  if [[ "$code" != "$expect" ]]; then
-    echo "Smoke check failed: $url expected $expect got ${code:-none}" >&2
-    cat /tmp/bigid-smoke.out >&2 || true
-    exit 1
-  fi
-  echo "OK $code $url"
+  local code=""
+  local attempt
+  for attempt in $(seq 1 24); do
+    code="$(curl -sS -o /tmp/bigid-smoke.out -w '%{http_code}' --max-time 15 "$url" || true)"
+    if [[ "$code" == "$expect" ]]; then
+      echo "OK $code $url"
+      return 0
+    fi
+    sleep 5
+  done
+  echo "Smoke check failed: $url expected $expect got ${code:-none}" >&2
+  cat /tmp/bigid-smoke.out >&2 || true
+  exit 1
 }
 
 case "$TARGET" in

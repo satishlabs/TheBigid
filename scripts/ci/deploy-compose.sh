@@ -11,13 +11,15 @@ COMPOSE_BASE="${BIGID_SMOKE_BASE:-http://localhost:8088}"
 
 echo "==> Waiting for Compose health"
 for i in $(seq 1 60); do
-  if curl -fsS "${COMPOSE_BASE}/" >/dev/null 2>&1; then
-    echo "Compose UI is up"
+  ui="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 5 "${COMPOSE_BASE}/" || true)"
+  api="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 5 "${COMPOSE_BASE}/api/v1/posts?size=1" || true)"
+  if [[ "$ui" == "200" && "$api" == "200" ]]; then
+    echo "Compose UI and API are up"
     break
   fi
   if [[ "$i" -eq 60 ]]; then
     docker compose -f "$COMPOSE_FILE" ps
-    echo "Compose UI did not become ready" >&2
+    echo "Compose UI or API did not become ready (ui=${ui:-none} api=${api:-none})" >&2
     exit 1
   fi
   sleep 5

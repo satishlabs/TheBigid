@@ -28,7 +28,7 @@ cluster_ready() {
 if ! cluster_ready; then
   if command -v minikube >/dev/null 2>&1; then
     echo "==> Kubernetes API is unreachable; starting Minikube"
-    minikube start --driver=docker
+    minikube start --driver=docker --memory=5120 --cpus=4
   else
     echo "Kubernetes is not reachable and minikube is not installed" >&2
     exit 1
@@ -67,6 +67,7 @@ if command -v minikube >/dev/null 2>&1 && minikube_ready; then
     fi
   done
   minikube addons enable ingress >/dev/null
+  minikube addons enable dashboard >/dev/null || true
 fi
 
 echo "==> Setting Kubernetes image tags"

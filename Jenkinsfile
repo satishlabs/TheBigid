@@ -8,7 +8,7 @@ pipeline {
   }
 
   triggers {
-    pollSCM('H/2 * * * *')
+    pollSCM('* * * * *')
   }
 
   parameters {
@@ -33,7 +33,12 @@ pipeline {
           try {
             checkout scm
           } catch (err) {
-            echo "GitHub checkout was not available: ${err}"
+            echo "GitHub SCM checkout was not available: ${err}"
+            checkout([
+              $class: 'GitSCM',
+              branches: [[name: '*/master']],
+              userRemoteConfigs: [[url: env.GITHUB_REPO]]
+            ])
           }
           if (fileExists('scripts/ci/test.sh')) {
             env.BIGID_DIR = '.'

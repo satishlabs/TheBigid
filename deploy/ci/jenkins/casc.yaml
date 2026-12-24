@@ -18,31 +18,22 @@ unclassified:
 
 jobs:
   - script: |
-      def localJenkinsfile = new File('/workspace/TheBigid/Jenkinsfile')
       pipelineJob('bigid') {
         displayName('BIGID CI/CD')
-        description('Tests, packages, builds Docker images, deploys dev automatically, and waits for staging/production approval.')
-        if (localJenkinsfile.exists()) {
-          definition {
-            cps {
-              script(localJenkinsfile.getText('UTF-8'))
-              sandbox(true)
-            }
-          }
-        } else {
-          definition {
-            cpsScm {
-              scm {
-                git {
-                  remote { url(System.getenv('BIGID_GIT_URL') ?: 'https://github.com/satishlabs/TheBigid.git') }
-                  branch('*/master')
-                }
+        description('Checks out GitHub on every push, tests, builds images, deploys dev automatically, and waits for staging/production approval.')
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote { url(System.getenv('BIGID_GIT_URL') ?: 'https://github.com/satishlabs/TheBigid.git') }
+                branch('*/master')
               }
-              scriptPath('Jenkinsfile')
             }
+            scriptPath('Jenkinsfile')
+            lightweight(true)
           }
         }
         triggers {
-          scm('H/2 * * * *')
+          scm('* * * * *')
         }
       }

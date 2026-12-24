@@ -29,3 +29,5 @@ jobs:
           grep -q "scripts/ci/test.sh" Jenkinsfile
           grep -q "Approve staging" Jenkinsfile
           grep -q "Approve production" Jenkinsfile
+          grep -q "CpsScmFlowDefinition" deploy/ci/jenkins/bigid-job.xml
+          grep -q "https://github.com/satishlabs/TheBigid.git" deploy/ci/jenkins/bigid-job.xml
