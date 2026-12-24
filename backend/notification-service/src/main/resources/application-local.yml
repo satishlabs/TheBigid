@@ -1,0 +1,9 @@
+spring:
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5435/bigid}
+    username: ${SPRING_DATASOURCE_USERNAME:bigid}
+    password: ${SPRING_DATASOURCE_PASSWORD:bigid}
+
+logging:
+  level:
+    com.bigid: INFO

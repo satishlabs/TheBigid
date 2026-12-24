@@ -1,0 +1,16 @@
+spring:
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+bigid:
+  jwt:
+    secret: test-secret-key-that-is-32bytes-min
+    issuer: bigid-test
+    ttl: PT1H
+  upload-dir: ./target/test-uploads
+  cors-origins: http://localhost:5173
+  kafka:
+    enabled: false

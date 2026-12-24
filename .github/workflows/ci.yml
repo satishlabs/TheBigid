@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test backend and frontend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Run tests
+        env:
+          TESTCONTAINERS_RYUK_DISABLED: "false"
+        run: ./scripts/ci/test.sh
+
+  docker:
+    name: Build Docker images
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build images
+        env:
+          IMAGE_TAG: ${{ github.sha }}
+          IMAGE_REGISTRY: prasadsatish06
+        run: |
+          IMAGE_TAG="${IMAGE_TAG:0:8}" ./scripts/ci/build-images.sh
+      - name: Compose smoke test
+        if: github.event_name != 'pull_request'
+        run: ./scripts/ci/deploy-compose.sh
+      - name: Stop Compose
+        if: always() && github.event_name != 'pull_request'
+        run: docker compose -f deploy/docker/docker-compose.yml down -v

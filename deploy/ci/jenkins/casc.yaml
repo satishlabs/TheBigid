@@ -1,0 +1,48 @@
+jenkins:
+  systemMessage: BIGID automated CI/CD
+  numExecutors: 2
+  mode: NORMAL
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: "${JENKINS_ADMIN_ID:-admin}"
+          password: "${JENKINS_ADMIN_PASSWORD:-admin}"
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+
+unclassified:
+  location:
+    url: http://localhost:8080/
+
+jobs:
+  - script: |
+      def localJenkinsfile = new File('/workspace/TheBigid/Jenkinsfile')
+      pipelineJob('bigid') {
+        displayName('BIGID CI/CD')
+        description('Tests, packages, builds Docker images, and deploys Compose/Kubernetes.')
+        if (localJenkinsfile.exists()) {
+          definition {
+            cps {
+              script(localJenkinsfile.getText('UTF-8'))
+              sandbox(true)
+            }
+          }
+        } else {
+          definition {
+            cpsScm {
+              scm {
+                git {
+                  remote { url(System.getenv('BIGID_GIT_URL') ?: 'https://github.com/satishlabs/TheBigid.git') }
+                  branch('*/master')
+                }
+              }
+              scriptPath('Jenkinsfile')
+            }
+          }
+        }
+        triggers {
+          scm('H/5 * * * *')
+        }
+      }

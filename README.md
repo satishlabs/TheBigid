@@ -1,75 +1,141 @@
-# The BIGID
+# BIGID
 
-This application is a breath of fresh air from existing social media; a site where users are less in charge of the things they consume, though they are in charge for categorizing and reflecting on content, such that the next user who comes along, may benefit from their previous engagement with a particular post.
+Location-based social app rewritten as a full stack:
 
-## Getting Started
+- JDK 25 and Spring Boot 4.2 microservices
+- API gateway, identity, content, social, and notification services
+- Kafka for domain events, nearby alerts, and live updates
+- PostgreSQL 18 with Flyway
+- React 19 + Vite frontend
+- Docker Compose, Jenkins, GitHub Actions, and Kubernetes delivery
 
-These instructions will get you a copy of the project up and running on your local machine for development and testing purpose.
+## Prerequisites
 
-### Prerequisites
+- JDK 25
+- Maven 3.9+
+- Node.js 22+
+- Docker
+- Optional: kubectl and a local cluster
 
-*List of softwares which are to be installed in the system for the application to run:*
+## Local development
 
-```
-1) JDK 1.8,  2) Maven 3.0 or higher,  3) MySQL 5.5 or higher,  4) nodejs,  5) GIT 2.9 or higher,6) Eclipse Mars or higher
-```
+Start PostgreSQL, or use Compose for the whole stack.
 
-### Installing / Configuring / Running
+```bash
+# API services, after PostgreSQL and Kafka are up
+cd backend
+mvn -pl content-service -am spring-boot:run -Dspring-boot.run.profiles=local
+# then identity-service, social-service, notification-service, and gateway
 
-**Kindly follow the below steps in order to setup the workspace:**
-
-```
-1. _Git clone_ the project to your local system
-2. *Create a Java Project* in Eclipse and import the *bigid* workspace
-3. Point the project 'build path' to JDK 1.8
-4. Convert the project to Maven project by configuring the project.(Right click 'project' -> Configure -> Convert to Maven Project..)
-5. Edit the below entries in **messages.properties** file:
-	```
-	photos_upload_basedir
-	static_resource_basedir
-	```
-	[Make sure these paths point to the dist folder (bigid\tbid\dist), it should be in the same '//' format as in the file.]
-6. Configure the below entries in 'application.properties' file:
-	a. spring.datasource.url = jdbc:mysql://localhost:3306/bigid
-	b. spring.datasource.username = root
-	c. spring.datasource.password = root
-	d. spring.jpa.hibernate.ddl-auto = create
-7. Run the below commands from command line path : 
- 	_..bigid\tbid>npm install -g bower grunt-cli yo generator-karma generator-angular_
-	_..bigid\tbid>bower install_
-	_..bigid\tbid>grunt build_
-8. Clean the project and then follow the below 2 steps for Maven build:
-   a. Right click Project -> Run As -> Maven clean
-   b. Right click Project -> Run As -> Maven install
-9. Right click _WebApplication.java_ file and select _Run As -> Java Application_.
-10. Once the build and the application is run, you are now ready to explore the application,hit the URL:
-   _http://localhost:8080/static/index.html_
+# UI
+cd frontend
+npm install
+npm run dev
 ```
 
-#### Steps for updating the files if any, from GIT
+The UI runs at http://localhost:5173 and proxies `/api` to http://localhost:8088.
 
+Seeded local users:
 
+- `demo` / `password1`
+- `admin` / `password1`
+
+Create the local database if you are not using Compose. Host PostgreSQL already uses port 5432, so point local services at the Compose database on 5435, or create `bigid` on the host server.
+
+```sql
+CREATE USER bigid WITH PASSWORD 'bigid';
+CREATE DATABASE bigid OWNER bigid;
 ```
-1. Please take latest _..\bigid\tbid\app_ folder from GIT and replace the folder in your workspace
-2. Kindly make sure _..\bigid\tbid\Gruntfile.js_ & _..bigid\tbid\bower.json_ files are the latest from Git and run _bower install_ command from _..\bigid\tbid_ folder path.
-3. Make sure you run the _grunt build_ command in the path : _..\bigid\tbid_ , please wait until it completes the build,which would update the *dist* folder to the latest files which were updated from Git.
-4. After these steps, make sure your _bigid\src_ folder is updated with the latest git _src_ folder files.
-5. Kindly take care of the entries in _messages.properties_ and _application.properties_ file as mentioned in **Installing** section.
-6. Clean Project,Maven clean & build needs to be performed and then Run the _WebApplication_.
-7. Clear browser cache/history if required (Ctrl+Shift+R in Google Chrome) and hit the URL.
+
+## Docker Compose
+
+```bash
+docker compose -f deploy/docker/docker-compose.yml up --build
 ```
 
-## Deployment
+- Frontend: http://localhost:8088
+- API through the UI: http://localhost:8088/api/v1
+- Swagger UI: http://localhost:8088/swagger-ui.html
+- OpenAPI JSON: http://localhost:8088/api/v1/openapi
+- Jenkins: http://localhost:8080
+- PostgreSQL: `localhost:5435`, database `bigid`, user `bigid`, password `bigid`
+- Adminer: http://localhost:8085
 
-Steps would be added soon.
+Host port 5432 is the machine PostgreSQL, which does not contain the BIGID database. Open Adminer, keep System PostgreSQL, server `postgres`, username `bigid`, password `bigid`, database `bigid`.
 
-## Built With
+```bash
+make db    # list Compose databases and tables
+```
 
-* [Maven](https://maven.apache.org/) - Dependency Management
+In Swagger UI, call `/api/v1/auth/login`, copy the `token`, click **Authorize**, and paste the JWT.
 
+Copy `.env.example` values into your environment as needed. Change `JWT_SECRET` before any shared deployment.
 
-## Versioning
+AI writing help works out of the box with BIGID Assist. Set `BIGID_AI_API_KEY` to use an OpenAI-compatible model for compose polish and thread summaries.
 
-This is the first version and we are yet to come up with some improvements in future. 
+## CI/CD
 
+Jenkins, GitHub Actions, Docker, and Kubernetes all use the same scripts in `scripts/ci/`.
 
+```bash
+make test          # backend + frontend
+make images        # build all Docker images
+make compose-up    # deploy Compose and smoke-test
+make k8s-up        # build images, deploy Kubernetes, smoke-test
+make jenkins-up    # Jenkins job at http://localhost:8080/job/bigid
+```
+
+### GitHub Actions
+
+Repository: https://github.com/satishlabs/TheBigid
+
+- `.github/workflows/ci.yml` runs on every push and pull request: tests, image builds, and a Compose smoke test on `master`/`main`.
+- `.github/workflows/cd.yml` publishes images to Docker Hub `prasadsatish06` on `master`/`main`. Add repository secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`. If `KUBE_CONFIG_DATA` is set to a base64-encoded kubeconfig, CD also deploys to Kubernetes.
+
+### Jenkins
+
+Jenkins is the host controller at http://localhost:8080.
+
+The `bigid` job checks out https://github.com/satishlabs/TheBigid.git, then tests, packages, builds `prasadsatish06/bigid-*` images, pushes them to Docker Hub, deploys Compose, and deploys Kubernetes when `kubectl` can reach a cluster. It polls GitHub every 5 minutes.
+
+### Kubernetes
+
+```bash
+make k8s-up
+```
+
+Or apply the manifests directly:
+
+```bash
+kubectl apply -f deploy/k8s/00-namespace.yaml
+kubectl apply -k deploy/k8s
+# or, without Kustomize:
+# kubectl apply -f deploy/k8s/
+```
+
+The numbered files keep namespace and secrets ahead of the workloads. Ingress sends `/` to the frontend and `/api` to the gateway. On Minikube you can also open the UI at `http://$(minikube ip):30088`.
+
+## Packaging
+
+```bash
+make package
+```
+
+This writes:
+
+- `backend/gateway/target/gateway.jar` — public API gateway
+- `backend/*-service/target/*.jar` — identity, content, social, and notification services
+- `dist/bigid-1.0.0/` — runnable bundle with API jar, frontend build, Docker, and Kubernetes files
+- `dist/bigid-1.0.0.tar.gz` — archive of that bundle
+
+Run the packaged API with:
+
+```bash
+java -jar backend/gateway/target/gateway.jar
+```
+
+## Tests
+
+```bash
+make test
+```

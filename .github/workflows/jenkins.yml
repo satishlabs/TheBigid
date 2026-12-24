@@ -1,0 +1,29 @@
+name: Jenkins
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master, main]
+    paths:
+      - Jenkinsfile
+      - scripts/ci/**
+      - deploy/ci/**
+
+jobs:
+  validate:
+    name: Validate Jenkins pipeline files
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Jenkins and CI scripts
+        run: |
+          test -f Jenkinsfile
+          test -x scripts/ci/test.sh || chmod +x scripts/ci/*.sh
+          bash -n scripts/ci/test.sh
+          bash -n scripts/ci/build-images.sh
+          bash -n scripts/ci/deploy-compose.sh
+          bash -n scripts/ci/deploy-k8s.sh
+          bash -n scripts/ci/smoke.sh
+          bash -n scripts/db.sh
+          grep -q "checkout scm" Jenkinsfile
+          grep -q "scripts/ci/test.sh" Jenkinsfile
