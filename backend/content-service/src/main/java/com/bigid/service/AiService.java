@@ -12,12 +12,8 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
-import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
-import java.util.regex.Pattern;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -26,13 +22,6 @@ import tools.jackson.databind.json.JsonMapper;
 
 @Service
 public class AiService {
-
-    private static final Pattern WORD = Pattern.compile("[A-Za-z][A-Za-z0-9]{2,}");
-    private static final Set<String> STOP = Set.of(
-            "the", "and", "for", "with", "this", "that", "from", "your", "have", "are", "was", "were",
-            "you", "our", "their", "about", "into", "just", "what", "when", "where", "which", "will",
-            "can", "not", "but", "all", "any", "how", "who", "why", "has", "had", "been", "they", "them"
-    );
 
     private final PostService posts;
     private final JsonMapper jsonMapper;
@@ -83,7 +72,7 @@ public class AiService {
         }
         String nextTitle = polishTitle(title, body);
         String nextBody = polishBody(body);
-        return new AiAssistResponse(nextTitle, nextBody, suggestTags(nextTitle, nextBody, request.type()), null, "assist");
+        return new AiAssistResponse(nextTitle, nextBody, null, "assist");
     }
 
     private AiAssistResponse summarize(UserAccount user, Long postId) {
@@ -91,23 +80,22 @@ public class AiService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Post id is required to summarize");
         }
         PostResponse post = posts.get(postId, user);
-        List<CommentResponse> comments = posts.listComments(postId);
+        List<CommentResponse> comments = posts.listComments(postId, user);
         if (!apiKey.isBlank()) {
             AiAssistResponse remote = remoteSummary(post, comments);
             if (remote != null) {
                 return remote;
             }
         }
-        return new AiAssistResponse(post.title(), post.body(), List.of(), localSummary(post, comments), "assist");
+        return new AiAssistResponse(post.title(), post.body(), localSummary(post, comments), "assist");
     }
 
     private AiAssistResponse remoteCompose(String title, String body, String type) {
         String prompt = """
                 Improve this BIGID community post. Keep the original meaning.
-                Return JSON only with keys title, body, tags.
+                Return JSON only with keys title and body.
                 title: a clear headline under 90 characters.
                 body: 2-4 concise sentences.
-                tags: array of 3-6 lowercase tags without #.
                 Type: %s
                 Title: %s
                 Body: %s
@@ -118,19 +106,7 @@ public class AiService {
         }
         String nextTitle = text(json, "title", polishTitle(title, body));
         String nextBody = text(json, "body", polishBody(body));
-        List<String> tags = new ArrayList<>();
-        if (json.get("tags") != null && json.get("tags").isArray()) {
-            json.get("tags").forEach(node -> {
-                String tag = node.asString("").trim().toLowerCase(Locale.ROOT).replace("#", "");
-                if (!tag.isBlank()) {
-                    tags.add(tag);
-                }
-            });
-        }
-        if (tags.isEmpty()) {
-            tags.addAll(suggestTags(nextTitle, nextBody, type));
-        }
-        return new AiAssistResponse(nextTitle, nextBody, tags.stream().distinct().limit(6).toList(), null, "model");
+        return new AiAssistResponse(nextTitle, nextBody, null, "model");
     }
 
     private AiAssistResponse remoteSummary(PostResponse post, List<CommentResponse> comments) {
@@ -148,7 +124,7 @@ public class AiService {
             return null;
         }
         String summary = text(json, "summary", localSummary(post, comments));
-        return new AiAssistResponse(post.title(), post.body(), List.of(), summary, "model");
+        return new AiAssistResponse(post.title(), post.body(), summary, "model");
     }
 
     private JsonNode completeJson(String prompt) {
@@ -233,21 +209,6 @@ public class AiService {
             next.append(' ');
         }
         return next.toString().trim();
-    }
-
-    private List<String> suggestTags(String title, String body, String type) {
-        LinkedHashSet<String> tags = new LinkedHashSet<>();
-        if (type != null && !type.isBlank()) {
-            tags.add(type.toLowerCase(Locale.ROOT));
-        }
-        var matcher = WORD.matcher((title + " " + body).toLowerCase(Locale.ROOT));
-        while (matcher.find() && tags.size() < 6) {
-            String word = matcher.group();
-            if (!STOP.contains(word)) {
-                tags.add(word);
-            }
-        }
-        return List.copyOf(tags);
     }
 
     private String firstSentence(String value) {

@@ -42,7 +42,6 @@ export interface Post {
   id: number
   title?: string
   body?: string
-  tags: string[]
   type: PostType
   category: PostCategory
   userInputCategory?: string
@@ -69,6 +68,7 @@ export interface Post {
   notificationsEnabled: boolean
   voteState: VoteState
   hidden?: boolean
+  privatePost?: boolean
   acceptedCommentId?: number
   rsvpCount?: number
   rsvped?: boolean
@@ -200,11 +200,6 @@ export interface HeatPoint {
   count: number
 }
 
-export interface TagCount {
-  tag: string
-  count: number
-}
-
 export interface PeoplePoint {
   location: string
   country: string
@@ -223,7 +218,6 @@ export interface SearchResult {
   posts: Post[]
   people: User[]
   places: { kind: string; title: string; subtitle?: string; location?: string }[]
-  tags: TagCount[]
 }
 
 export interface PollOption {
@@ -295,7 +289,6 @@ export interface MailboxItem {
 export interface AiAssist {
   title?: string
   body?: string
-  tags?: string[]
   summary?: string
   source?: string
 }

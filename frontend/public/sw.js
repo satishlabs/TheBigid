@@ -1,4 +1,4 @@
-const CACHE = 'bigid-shell-v1'
+const CACHE = 'bigid-shell-v4'
 const SHELL = ['/', '/index.html', '/images/logo.png', '/manifest.webmanifest']
 
 self.addEventListener('install', (event) => {

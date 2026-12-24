@@ -8,7 +8,6 @@ import com.bigid.repo.PostRepository;
 import com.bigid.repo.UserAccountRepository;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.Set;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -64,26 +63,26 @@ public class LocalDataSeeder {
 
             saveIfMissing(posts, demo, "Welcome to BIGID", PostType.GENERAL, PostCategory.CASUAL,
                     "Share an idea, question, event, visual, or link. The next reader benefits from how you categorized it.",
-                    "Bengaluru", 12.9716, 77.5946, Set.of("welcome", "bigid"), null);
+                    "Bengaluru", 12.9716, 77.5946, null);
             saveIfMissing(posts, demo, "Night market this Friday", PostType.EVENT, PostCategory.FUNNY,
                     "Street food, live music, and a late walk through the old lanes.",
-                    "Bengaluru", 12.9784, 77.6408, Set.of("market", "friday"), Instant.now().plus(3, ChronoUnit.DAYS));
+                    "Bengaluru", 12.9784, 77.6408, Instant.now().plus(3, ChronoUnit.DAYS));
             saveIfMissing(posts, demo, "Monsoon light over Cubbon Park", PostType.VISUAL, PostCategory.SMALL,
                     "Caught the park just after the rain. The paths were still shining.",
-                    "Bengaluru", 12.9763, 77.5929, Set.of("photo", "park"), null);
+                    "Bengaluru", 12.9763, 77.5929, null);
             saveIfMissing(posts, demo, "Best late-night filter coffee?", PostType.QUESTION, PostCategory.CASUAL,
                     "Looking for a place that still feels local after 10pm.",
-                    "Bengaluru", 12.9352, 77.6245, Set.of("coffee", "night"), null);
+                    "Bengaluru", 12.9352, 77.6245, null);
             saveIfMissing(posts, demo, "A map of independent bookshops", PostType.LINK, PostCategory.SERIOUS,
                     "Useful directory for weekend browsing: https://www.openstreetmap.org",
-                    "Bengaluru", 12.9719, 77.5937, Set.of("books", "map"), null);
+                    "Bengaluru", 12.9719, 77.5937, null);
 
             users.findByUsername("meera").ifPresent(meera -> saveIfMissing(posts, meera, "Harbour lights after rain", PostType.VISUAL, PostCategory.SMALL,
                     "The seafront looked quieter once the clouds opened.",
-                    "Mumbai", 19.0760, 72.8777, Set.of("mumbai", "harbour"), null));
+                    "Mumbai", 19.0760, 72.8777, null));
             users.findByUsername("luc").ifPresent(luc -> saveIfMissing(posts, luc, "Sunday market near Canal Saint-Martin", PostType.EVENT, PostCategory.CASUAL,
                     "Bring a tote and arrive early for the pastry stall.",
-                    "Paris", 48.8566, 2.3522, Set.of("paris", "market"), Instant.now().plus(4, ChronoUnit.DAYS)));
+                    "Paris", 48.8566, 2.3522, Instant.now().plus(4, ChronoUnit.DAYS)));
             posts.findAll().stream()
                     .filter(post -> "Sunday market near Canal Saint-Martin".equals(post.getTitle()) && post.getEventDate() == null)
                     .forEach(post -> {
@@ -126,7 +125,6 @@ public class LocalDataSeeder {
             String location,
             double latitude,
             double longitude,
-            Set<String> tags,
             Instant eventDate
     ) {
         boolean exists = posts.findAll().stream().anyMatch(post -> title.equals(post.getTitle()));
@@ -143,7 +141,6 @@ public class LocalDataSeeder {
         post.setCountry(location.equals("Paris") ? "France" : "India");
         post.setLatitude(latitude);
         post.setLongitude(longitude);
-        post.setTags(tags);
         post.setEventDate(eventDate);
         posts.save(post);
     }

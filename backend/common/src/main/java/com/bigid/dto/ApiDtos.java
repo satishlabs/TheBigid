@@ -15,7 +15,6 @@ import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Set;
 
 public final class ApiDtos {
 
@@ -90,7 +89,6 @@ public final class ApiDtos {
     public record CreatePostRequest(
             @NotBlank @Size(min = 3, max = 120) String title,
             @NotBlank @Size(min = 8, max = 3000) String body,
-            Set<String> tags,
             @NotNull PostType type,
             @NotNull PostCategory category,
             String userInputCategory,
@@ -103,15 +101,14 @@ public final class ApiDtos {
             boolean nsfw,
             String toField,
             String fromField,
-            Instant eventDate
+            Instant eventDate,
+            Boolean privatePost
     ) {}
 
     @Schema(description = "Post or comment vote. Use reason when type is NSFW.")
     public record VoteRequest(@NotNull VoteType type, String reason) {}
 
     public record CommentRequest(@NotBlank @Size(max = 2000) String content) {}
-
-    public record TagsRequest(Set<String> tags) {}
 
     public record NotificationToggleRequest(boolean enabled) {}
 
@@ -149,7 +146,6 @@ public final class ApiDtos {
             Long id,
             String title,
             String body,
-            Set<String> tags,
             PostType type,
             PostCategory category,
             String userInputCategory,
@@ -182,7 +178,8 @@ public final class ApiDtos {
             boolean reminder,
             int viewCount,
             Long pinnedCommentId,
-            boolean poll
+            boolean poll,
+            boolean privatePost
     ) {}
 
     public record PageResponse<T>(List<T> content, int page, int size, long totalElements, int totalPages) {}
@@ -198,8 +195,6 @@ public final class ApiDtos {
     ) {}
 
     public record HeatPoint(String country, long count) {}
-
-    public record TagCount(String tag, long count) {}
 
     public record PeoplePoint(
             String location,
@@ -309,7 +304,6 @@ public final class ApiDtos {
     public record AiAssistResponse(
             String title,
             String body,
-            List<String> tags,
             String summary,
             String source
     ) {}
@@ -332,7 +326,7 @@ public final class ApiDtos {
 
     public record SearchHit(String kind, Long id, String title, String subtitle, String location) {}
 
-    public record SearchResponse(List<PostResponse> posts, List<UserResponse> people, List<SearchHit> places, List<TagCount> tags) {}
+    public record SearchResponse(List<PostResponse> posts, List<UserResponse> people, List<SearchHit> places) {}
 
     public record PollOptionResponse(Long id, String label, int votes, boolean voted) {}
 

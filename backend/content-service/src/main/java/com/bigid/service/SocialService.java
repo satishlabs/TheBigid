@@ -246,8 +246,9 @@ public class SocialService {
     }
 
     public boolean canSee(Post post, UserAccount viewer) {
-        if (post.isHidden()) {
-            return viewer != null && (viewer.getId().equals(post.getCreatedBy().getId()) || isAdmin(viewer));
+        boolean ownerOrAdmin = viewer != null && (viewer.getId().equals(post.getCreatedBy().getId()) || isAdmin(viewer));
+        if (post.isHidden() || post.isPrivatePost()) {
+            return ownerOrAdmin;
         }
         if (viewer == null) {
             return true;
@@ -287,6 +288,9 @@ public class SocialService {
 
     public String calendar(Long postId) {
         Post post = posts.findById(postId).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Post not found"));
+        if (!canSee(post, null)) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Post not found");
+        }
         if (post.getType() != PostType.EVENT || post.getEventDate() == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "This post is not a dated event");
         }

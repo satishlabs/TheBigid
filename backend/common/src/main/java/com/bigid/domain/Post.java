@@ -1,8 +1,6 @@
 package com.bigid.domain;
 
-import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
-import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -14,8 +12,6 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.time.Instant;
-import java.util.HashSet;
-import java.util.Set;
 
 @Entity
 @Table(name = "posts")
@@ -57,6 +53,9 @@ public class Post {
     private boolean nsfw;
     private boolean hidden;
 
+    @Column(name = "private_post", nullable = false)
+    private boolean privatePost;
+
     @Column(name = "accepted_comment_id")
     private Long acceptedCommentId;
 
@@ -95,11 +94,6 @@ public class Post {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt = Instant.now();
 
-    @ElementCollection
-    @CollectionTable(name = "post_tags", joinColumns = @JoinColumn(name = "post_id"))
-    @Column(name = "tag")
-    private Set<String> tags = new HashSet<>();
-
     public Long getId() { return id; }
     public String getTitle() { return title; }
     public void setTitle(String title) { this.title = title; }
@@ -129,6 +123,8 @@ public class Post {
     public void setNsfw(boolean nsfw) { this.nsfw = nsfw; }
     public boolean isHidden() { return hidden; }
     public void setHidden(boolean hidden) { this.hidden = hidden; }
+    public boolean isPrivatePost() { return privatePost; }
+    public void setPrivatePost(boolean privatePost) { this.privatePost = privatePost; }
     public Long getAcceptedCommentId() { return acceptedCommentId; }
     public void setAcceptedCommentId(Long acceptedCommentId) { this.acceptedCommentId = acceptedCommentId; }
     public Long getPinnedCommentId() { return pinnedCommentId; }
@@ -154,6 +150,4 @@ public class Post {
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(Instant updatedAt) { this.updatedAt = updatedAt; }
-    public Set<String> getTags() { return tags; }
-    public void setTags(Set<String> tags) { this.tags = tags; }
 }

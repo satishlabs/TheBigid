@@ -1,4 +1,4 @@
-import { useEffect, useState, type KeyboardEvent } from 'react'
+import { useEffect, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuthDialog } from '@/context/auth-dialog'
 import { api, mediaUrl } from '@/lib/api'
@@ -26,12 +26,16 @@ function fallbackImage(type: Post['type']) {
   return '/images/defaultgeneral.png'
 }
 
+function readingMinutes(text?: string) {
+  const words = (text || '').trim().split(/\s+/).filter(Boolean).length
+  return Math.max(1, Math.round(words / 200) || 1)
+}
+
 export function PostCard({
   post,
   onChange,
   highlighted,
   onFocus,
-  onSearch,
   startOpen,
   onDeleted,
 }: {
@@ -39,7 +43,6 @@ export function PostCard({
   onChange: (post: Post) => void
   highlighted?: boolean
   onFocus?: () => void
-  onSearch?: (value: string) => void
   startOpen?: boolean
   onDeleted?: (id: number) => void
 }) {
@@ -53,7 +56,6 @@ export function PostCard({
   const [loadedComments, setLoadedComments] = useState(false)
   const [commentText, setCommentText] = useState('')
   const [replyText, setReplyText] = useState<Record<number, string>>({})
-  const [tagText, setTagText] = useState(post.tags.join(', '))
   const [error, setError] = useState('')
   const [reporting, setReporting] = useState(false)
   const [reason, setReason] = useState('')
@@ -65,6 +67,16 @@ export function PostCard({
   const [summarizing, setSummarizing] = useState(false)
   const mine = Boolean(user && !post.anonymous && user.username === post.username)
   const link = firstUrl(post.body) || firstUrl(post.title)
+
+  const openDetails = (event: MouseEvent<HTMLElement>) => {
+    const target = event.target as HTMLElement
+    if (target.closest('button, a, input, textarea, select, label')) {
+      onFocus?.()
+      return
+    }
+    onFocus?.()
+    if (!startOpen) navigate(`/posts/${post.id}`)
+  }
 
   const refreshComments = async () => {
     setComments(await api<Comment[]>(`/api/v1/posts/${post.id}/comments`))
@@ -131,6 +143,15 @@ export function PostCard({
     }
   }
 
+  const copyPage = async () => {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/posts/${post.id}`)
+      toast('Post link copied')
+    } catch {
+      toast('Could not copy this post link', 'warn')
+    }
+  }
+
   const summarize = async () => {
     if (!user) {
       openLogin()
@@ -153,8 +174,8 @@ export function PostCard({
   return (
     <article
       id={`post-${post.id}`}
-      className={`card post post-${post.type.toLowerCase()} ${highlighted ? 'highlighted' : ''}`}
-      onClick={onFocus}
+      className={`card post post-${post.type.toLowerCase()} ${highlighted ? 'highlighted' : ''} ${startOpen ? '' : 'post-openable'}`}
+      onClick={openDetails}
     >
       <div className="vote-rail">
         <button
@@ -199,6 +220,7 @@ export function PostCard({
             <span className={`chip type-chip type-${post.type.toLowerCase()}`}>{TYPE_META[post.type].label}</span>
             <span className={`chip tone-${CATEGORY_META[post.category].tone}`}>{categoryLabel(post.category, post.userInputCategory)}</span>
             {post.nsfw && <span className="chip quiet">NSFW</span>}
+            {post.privatePost && <span className="chip quiet">Private</span>}
           </div>
         </header>
 
@@ -230,6 +252,7 @@ export function PostCard({
         {post.type !== 'VISUAL' && post.imagePath && <img className="post-image" src={mediaUrl(post.imagePath)} alt="" />}
         {post.type === 'GENERAL' ? <blockquote className="idea-quote"><MentionText text={post.body} /></blockquote> : <p className="post-body"><MentionText text={post.body} /></p>}
         {post.hidden && <p className="muted">This ID is hidden from the public feed.</p>}
+        {post.privatePost && <p className="muted">This ID is private. Only you can open it.</p>}
         {(post.toField || post.fromField) && (
           <p className="addressed">To {post.toField || 'anyone'} · From {post.fromField || post.username}</p>
         )}
@@ -237,30 +260,13 @@ export function PostCard({
           <span>{post.commentsCount} {post.type === 'QUESTION' ? 'answers' : 'comments'}</span>
           <span>{post.savedCount} saves</span>
           <span>{post.pushCount} pushes</span>
+          <span>{readingMinutes(post.body)} min read</span>
         </div>
-        {post.tags.length > 0 && (
-          <div className="chips">
-            {post.tags.map((tag) => (
-              <button
-                className="chip quiet"
-                key={tag}
-                onClick={(event) => {
-                  event.stopPropagation()
-                  if (onSearch) {
-                    onSearch(tag)
-                    toast(`Searching #${tag}`)
-                    return
-                  }
-                  navigate(`/?q=${encodeURIComponent(tag)}`)
-                }}
-              >
-                #{tag}
-              </button>
-            ))}
-          </div>
-        )}
         <div className="actions" onClick={(event) => event.stopPropagation()}>
           <div className="actions-main">
+            {!startOpen && (
+              <button className="ghost-btn" onClick={() => navigate(`/posts/${post.id}`)}>View details</button>
+            )}
             <button className="ghost-btn" onClick={() => void toggle()}>
               {open ? 'Hide thread' : post.type === 'QUESTION' ? 'See answers' : 'Open discussion'}
             </button>
@@ -293,6 +299,7 @@ export function PostCard({
             {post.type === 'LINK' && link && (
               <button className="ghost-btn" onClick={() => void copyLink()}>{copied ? 'Copied' : 'Copy link'}</button>
             )}
+            <button className="ghost-btn" onClick={() => void copyPage()}>Copy page</button>
             <button className="ghost-btn" onClick={() => setSharing(true)}>Share</button>
             <button className="ghost-btn" onClick={() => void summarize()}>{summarizing ? 'Summarizing...' : 'AI summary'}</button>
             {post.type === 'EVENT' && (
@@ -369,12 +376,6 @@ export function PostCard({
 
         {open && (
           <div className="thread" onClick={(event) => event.stopPropagation()}>
-            {user?.username === post.username && (
-              <div className="tag-editor">
-                <input value={tagText} onChange={(e) => setTagText(e.target.value)} placeholder="Update tags" />
-                <button className="btn" onClick={() => void act(() => api(`/api/v1/posts/${post.id}/tags`, { method: 'PUT', body: JSON.stringify({ tags: tagText.split(',').map((tag) => tag.trim()).filter(Boolean) }) }), 'Tags updated')}>Save tags</button>
-              </div>
-            )}
             {comments.map((comment) => (
               <div className={`comment ${post.type === 'QUESTION' ? 'answer' : ''} ${comment.accepted ? 'accepted' : ''}`} key={comment.id}>
                 <strong>{comment.username}</strong>

@@ -6,7 +6,7 @@ require_cmd kubectl
 
 IMAGE_TAG="${IMAGE_TAG:-local}"
 TMP_DIR="$(mktemp -d)"
-trap 'rm -rf "$TMP_DIR"' EXIT
+trap 'resume_compose_apps; rm -rf "$TMP_DIR"' EXIT
 cp "$K8S_DIR/"*.yaml "$TMP_DIR/"
 
 cat > "$TMP_DIR/kustomization.yaml" <<EOF
@@ -21,14 +21,59 @@ resources:
   - 05-ingress.yaml
 EOF
 
+COMPOSE_PAUSED=0
+
 cluster_ready() {
-  kubectl cluster-info --request-timeout=8s >/dev/null 2>&1
+  kubectl cluster-info --request-timeout=15s >/dev/null 2>&1
+}
+
+wait_for_cluster() {
+  local i
+  for i in $(seq 1 30); do
+    if cluster_ready; then
+      return 0
+    fi
+    sleep 4
+  done
+  return 1
+}
+
+start_existing_minikube() {
+  echo "==> Starting the existing Minikube cluster"
+  # Existing profiles cannot change memory or CPU. Passing those flags makes
+  # minikube start hang or fail, and Jenkins then reports exit 143.
+  python3 - <<'PY'
+import subprocess, sys
+try:
+    sys.exit(subprocess.run(["minikube", "start", "--driver=docker"], timeout=180).returncode)
+except subprocess.TimeoutExpired:
+    print("minikube start timed out", file=sys.stderr)
+    sys.exit(124)
+PY
+}
+
+pause_compose_apps() {
+  if command -v docker >/dev/null 2>&1 && [[ -f "$COMPOSE_FILE" ]]; then
+    echo "==> Pausing Compose app services so Minikube can recover"
+    docker compose -f "$COMPOSE_FILE" stop frontend gateway content-service identity-service social-service notification-service kafka >/dev/null || true
+    COMPOSE_PAUSED=1
+  fi
+}
+
+resume_compose_apps() {
+  if [[ "$COMPOSE_PAUSED" == "1" ]]; then
+    echo "==> Restoring Compose app services"
+    docker compose -f "$COMPOSE_FILE" up -d >/dev/null || true
+    COMPOSE_PAUSED=0
+  fi
 }
 
 if ! cluster_ready; then
   if command -v minikube >/dev/null 2>&1; then
-    echo "==> Kubernetes API is unreachable; starting Minikube"
-    minikube start --driver=docker --memory=5120 --cpus=4
+    echo "==> Kubernetes API is unreachable; recovering Minikube"
+    pause_compose_apps
+    start_existing_minikube || true
+    wait_for_cluster || true
   else
     echo "Kubernetes is not reachable and minikube is not installed" >&2
     exit 1
@@ -37,7 +82,8 @@ fi
 
 if ! cluster_ready; then
   echo "Kubernetes API is still unreachable after Minikube start" >&2
-  kubectl cluster-info --request-timeout=8s || true
+  kubectl cluster-info --request-timeout=15s || true
+  resume_compose_apps
   exit 1
 fi
 
@@ -104,3 +150,4 @@ kubectl -n bigid rollout status deployment/backend --timeout=300s
 kubectl -n bigid rollout status deployment/frontend --timeout=180s
 
 "$ROOT/scripts/ci/smoke.sh" k8s
+resume_compose_apps

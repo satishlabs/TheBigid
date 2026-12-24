@@ -61,7 +61,6 @@ class BigIdApiTest {
                                 {
                                   "title": "Paris thoughts",
                                   "body": "What makes Paris special?",
-                                  "tags": ["travel"],
                                   "type": "QUESTION",
                                   "category": "CASUAL",
                                   "latitude": 48.8566,
@@ -113,10 +112,6 @@ class BigIdApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].location").value("Paris"))
                 .andExpect(jsonPath("$[0].count", greaterThanOrEqualTo(1)));
-
-        mvc.perform(get("/api/v1/tags"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[*].tag", hasItem("travel")));
     }
 
     @Test
@@ -133,7 +128,6 @@ class BigIdApiTest {
                                 {
                                   "title": "Owner first post",
                                   "body": "This should stay near the top for the author.",
-                                  "tags": ["ownerfeed"],
                                   "type": "GENERAL",
                                   "category": "CASUAL",
                                   "latitude": 48.8566,
@@ -152,7 +146,6 @@ class BigIdApiTest {
                                 {
                                   "title": "Newer post from someone else",
                                   "body": "This is more recent, but not the signed-in author.",
-                                  "tags": ["otherfeed"],
                                   "type": "GENERAL",
                                   "category": "CASUAL",
                                   "latitude": 45.7640,
@@ -221,7 +214,6 @@ class BigIdApiTest {
                                 {
                                   "title": "Best bakery?",
                                   "body": "Where should I go for bread?",
-                                  "tags": ["food"],
                                   "type": "QUESTION",
                                   "category": "CASUAL",
                                   "latitude": 48.8566,
@@ -243,7 +235,6 @@ class BigIdApiTest {
                                 {
                                   "title": "Best bakery in Paris?",
                                   "body": "Where should I go for bread this week?",
-                                  "tags": ["food"],
                                   "type": "QUESTION",
                                   "category": "CASUAL",
                                   "latitude": 48.8566,
@@ -284,7 +275,6 @@ class BigIdApiTest {
                                 {
                                   "title": "Seine picnic",
                                   "body": "Bring a blanket and snacks.",
-                                  "tags": ["picnic"],
                                   "type": "EVENT",
                                   "category": "FUNNY",
                                   "latitude": 48.8566,
@@ -339,7 +329,6 @@ class BigIdApiTest {
                                 {
                                   "title": "Needs review",
                                   "body": "Please check this post.",
-                                  "tags": ["moderation"],
                                   "type": "GENERAL",
                                   "category": "CASUAL",
                                   "latitude": 48.8566,
@@ -404,7 +393,6 @@ class BigIdApiTest {
                                 {
                                   "title": "Weekend poll picnic",
                                   "body": "Vote for the picnic snack.",
-                                  "tags": ["picnic"],
                                   "type": "GENERAL",
                                   "category": "CASUAL",
                                   "latitude": 48.8566,
@@ -467,7 +455,6 @@ class BigIdApiTest {
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.title").value("Weekend market"))
-                .andExpect(jsonPath("$.tags").isArray())
                 .andExpect(jsonPath("$.source").value("assist"));
 
         MvcResult created = mvc.perform(post("/api/v1/posts")
@@ -499,5 +486,52 @@ class BigIdApiTest {
                                 """.formatted(postId)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.summary", notNullValue()));
+    }
+
+    @Test
+    void privatePostsStayVisibleToTheAuthor() throws Exception {
+        String authorToken = accounts.token("privateauthor");
+        String otherToken = accounts.token("privateviewer");
+
+        MvcResult created = mvc.perform(post("/api/v1/posts")
+                        .header("Authorization", "Bearer " + authorToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "title": "Private notebook",
+                                  "body": "Only the author should open this ID.",
+                                  "type": "GENERAL",
+                                  "category": "CASUAL",
+                                  "latitude": 48.8566,
+                                  "longitude": 2.3522,
+                                  "location": "Paris",
+                                  "country": "France",
+                                  "anonymous": false,
+                                  "nsfw": false,
+                                  "privatePost": true
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.privatePost").value(true))
+                .andReturn();
+        long postId = jsonMapper.readTree(created.getResponse().getContentAsString()).get("id").asLong();
+
+        mvc.perform(get("/api/v1/posts/" + postId)
+                        .header("Authorization", "Bearer " + authorToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("Private notebook"));
+
+        mvc.perform(get("/api/v1/posts/" + postId)
+                        .header("Authorization", "Bearer " + otherToken))
+                .andExpect(status().isNotFound());
+
+        mvc.perform(get("/api/v1/posts").param("q", "Private notebook"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[?(@.id == " + postId + ")]").isEmpty());
+
+        mvc.perform(get("/api/v1/posts").param("sort", "myposts")
+                        .header("Authorization", "Bearer " + authorToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].id").value(postId));
     }
 }

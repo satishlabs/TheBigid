@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '@/context/auth'
 import { api } from '@/lib/api'
@@ -9,6 +9,7 @@ export function DatabasePage() {
   const [tables, setTables] = useState<DatabaseTable[]>([])
   const [selected, setSelected] = useState('posts')
   const [page, setPage] = useState(0)
+  const [filter, setFilter] = useState('')
   const [data, setData] = useState<DatabaseTablePage | null>(null)
   const [error, setError] = useState('')
 
@@ -35,22 +36,37 @@ export function DatabasePage() {
       .catch((err) => setError(err instanceof Error ? err.message : 'Could not load table rows'))
   }, [user, selected, page])
 
+  const visibleTables = useMemo(() => {
+    const query = filter.trim().toLowerCase()
+    if (!query) return tables
+    return tables.filter((table) => table.name.toLowerCase().includes(query))
+  }, [filter, tables])
+
   if (user?.userType !== 'ADMIN') {
     return <div className="card empty"><h2>Admin access required</h2><Link className="btn" to="/">Back to the feed</Link></div>
   }
 
   return (
     <div className="stack">
-      <div className="page-header">
+      <div className="page-header db-hero">
         <p className="eyebrow">PostgreSQL</p>
         <h1>Database</h1>
-        <p>Browse BIGID tables and rows. Passwords and tokens stay hidden. Adminer is also available at <a href="http://localhost:8085" target="_blank" rel="noreferrer">localhost:8085</a>.</p>
+        <p>Browse BIGID tables and rows in a read-only console. Passwords and tokens stay hidden. Adminer is also available at <a href="http://localhost:8085" target="_blank" rel="noreferrer">localhost:8085</a>.</p>
       </div>
       {error && <p className="error">{error}</p>}
       <div className="db-layout">
         <aside className="card db-tables">
-          <h2>Tables</h2>
-          {tables.map((table) => (
+          <div className="db-tables-head">
+            <h2>Tables</h2>
+            <span>{tables.length}</span>
+          </div>
+          <input
+            value={filter}
+            onChange={(event) => setFilter(event.target.value)}
+            placeholder="Filter tables"
+            aria-label="Filter tables"
+          />
+          {visibleTables.map((table) => (
             <button
               key={table.name}
               className={`db-table-btn ${selected === table.name ? 'active' : ''}`}
@@ -62,9 +78,12 @@ export function DatabasePage() {
           ))}
         </aside>
         <section className="card db-rows">
-          <div className="page-header">
-            <h2>{selected}</h2>
-            <p>{data ? `${data.totalElements} rows` : 'Loading rows...'}</p>
+          <div className="db-rows-head">
+            <div>
+              <p className="eyebrow">Table</p>
+              <h2>{selected}</h2>
+            </div>
+            <p className="muted">{data ? `${data.totalElements} rows` : 'Loading rows...'}</p>
           </div>
           {data && (
             <div className="db-scroll">

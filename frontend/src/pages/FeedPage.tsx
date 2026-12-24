@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '@/lib/api'
 import { useAuth } from '@/context/auth'
 import { FeedMap, type YouPlace } from '@/components/FeedMap'
@@ -13,7 +13,7 @@ import { useCompose } from '@/context/compose'
 import { useAuthDialog } from '@/context/auth-dialog'
 import { usePeople } from '@/context/people'
 import { useToast } from '@/context/toast'
-import type { CityFollow, FeedSort, HeatPoint, MapPoint, PageResponse, PeoplePoint, Post, PostCategory, PostType, SavedView, TagCount } from '@/types'
+import type { CityFollow, FeedSort, HeatPoint, MapPoint, PageResponse, PeoplePoint, Post, PostCategory, PostType, SavedView } from '@/types'
 import { FEED_SORTS, POST_CATEGORIES, POST_TYPES } from '@/types'
 
 type QuickView = 'all' | 'nearby' | 'events' | 'questions' | 'unanswered'
@@ -25,6 +25,7 @@ export function FeedPage({ query, onSearch }: { query: string; onSearch?: (value
   const { openLogin, openRegister } = useAuthDialog()
   const { openPerson } = usePeople()
   const toast = useToast()
+  const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const cityFilter = searchParams.get('city') ?? ''
   const [posts, setPosts] = useState<Post[]>([])
@@ -45,7 +46,6 @@ export function FeedPage({ query, onSearch }: { query: string; onSearch?: (value
   const [loading, setLoading] = useState(true)
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [page, setPage] = useState(0)
-  const [allTags, setAllTags] = useState<TagCount[]>([])
   const [savingPlace, setSavingPlace] = useState(false)
   const [views, setViews] = useState<SavedView[]>([])
   const [cities, setCities] = useState<CityFollow[]>([])
@@ -100,7 +100,6 @@ export function FeedPage({ query, onSearch }: { query: string; onSearch?: (value
       setPoints(await api<MapPoint[]>('/api/v1/maps/current'))
       setHeat(await api<HeatPoint[]>('/api/v1/maps/heatmap'))
       setPeople(await api<PeoplePoint[]>('/api/v1/maps/people'))
-      setAllTags(await api<TagCount[]>('/api/v1/tags'))
       setError('')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load feed')
@@ -158,15 +157,6 @@ export function FeedPage({ query, onSearch }: { query: string; onSearch?: (value
     setCategories((current) => current.includes(category) ? current.filter((item) => item !== category) : [...current, category])
   }
 
-  const focusPost = (id: number) => {
-    const index = visiblePosts.findIndex((post) => post.id === id)
-    if (index >= 0) setPage(Math.floor(index / PAGE_SIZE))
-    setSelectedId(id)
-    window.setTimeout(() => {
-      document.getElementById(`post-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-    }, 40)
-  }
-
   const nearbyPlace = you?.location || cityFilter
   const visiblePosts = posts.filter((post) => {
     if (nearMe && you && !sameCity(post.location, you.location)) return false
@@ -185,13 +175,20 @@ export function FeedPage({ query, onSearch }: { query: string; onSearch?: (value
   const homePeople = you ? people.find((item) => sameCity(item.location, you.location) && item.country === you.country) : undefined
   const nearbyCount = you ? posts.filter((post) => sameCity(post.location, you.location)).length : 0
   const memberTotal = people.reduce((sum, item) => sum + item.count, 0)
-  const trendingTags = useMemo(() => {
-    const counts = new Map<string, number>()
+  const activeCities = useMemo(() => {
+    const counts = new Map<string, { location: string; country: string; count: number }>()
     for (const post of posts) {
-      for (const tag of post.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1)
+      if (!post.location) continue
+      const key = `${post.location}|${post.country ?? ''}`
+      const current = counts.get(key)
+      counts.set(key, { location: post.location, country: post.country ?? '', count: (current?.count ?? 0) + 1 })
     }
-    return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8)
+    return [...counts.values()].sort((a, b) => b.count - a.count).slice(0, 8)
   }, [posts])
+  const placesToExplore = useMemo(
+    () => [...people].sort((a, b) => b.count - a.count).slice(0, 8),
+    [people],
+  )
   const upcoming = [...events]
     .filter((post) => post.eventDate)
     .sort((a, b) => new Date(a.eventDate ?? 0).getTime() - new Date(b.eventDate ?? 0).getTime())
@@ -286,7 +283,7 @@ export function FeedPage({ query, onSearch }: { query: string; onSearch?: (value
           selectedId={selectedId}
           focus={focusPlace ? { latitude: focusPlace.latitude, longitude: focusPlace.longitude } : null}
           onToggle={setShowHeat}
-          onSelect={focusPost}
+          onSelect={(id) => navigate(`/posts/${id}`)}
           onCountry={(country) => onSearch?.(country)}
           onPeople={showCity}
           onMember={openPerson}
@@ -450,14 +447,18 @@ export function FeedPage({ query, onSearch }: { query: string; onSearch?: (value
               </button>
             ))}
           </div>
-          <div className="tag-panel">
-            <h3>All tags</h3>
-            <div className="tag-zigzag">
-              {allTags.length === 0 && <p className="muted">Tags appear as people publish.</p>}
-              {allTags.map((item) => (
-                <button key={item.tag} className="tag-zigzag-item" onClick={() => onSearch?.(item.tag)}>
-                  #{item.tag}
-                  <span>{item.count}</span>
+          <div className="place-panel">
+            <h3>Places to explore</h3>
+            <div className="place-list">
+              {placesToExplore.length === 0 && <p className="muted">Cities appear as members join.</p>}
+              {placesToExplore.map((place) => (
+                <button
+                  key={`${place.location}-${place.country}`}
+                  className="place-item"
+                  onClick={() => setCityFilter(place.location)}
+                >
+                  <strong>{place.location}</strong>
+                  <span>{place.country} · {place.count} {place.count === 1 ? 'member' : 'members'}</span>
                 </button>
               ))}
             </div>
@@ -509,7 +510,6 @@ export function FeedPage({ query, onSearch }: { query: string; onSearch?: (value
               post={post}
               highlighted={selectedId === post.id}
               onFocus={() => setSelectedId(post.id)}
-              onSearch={onSearch}
               onChange={(updated) => setPosts((current) => current.map((item) => item.id === updated.id ? updated : item))}
               onDeleted={(id) => setPosts((current) => current.filter((item) => item.id !== id))}
             />
@@ -559,7 +559,7 @@ export function FeedPage({ query, onSearch }: { query: string; onSearch?: (value
             </div>
             {upcoming.length === 0 && <p className="muted">No dated events yet.</p>}
             {upcoming.map((event) => (
-              <button key={event.id} className="event-row" onClick={() => focusPost(event.id)}>
+              <button key={event.id} className="event-row" onClick={() => navigate(`/posts/${event.id}`)}>
                 <strong>{event.title}</strong>
                 <span>{event.location} · {event.eventDate ? new Date(event.eventDate).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'Date TBA'}</span>
               </button>
@@ -567,13 +567,15 @@ export function FeedPage({ query, onSearch }: { query: string; onSearch?: (value
           </section>
           <section className="card insight-card">
             <div className="insight-head">
-              <h3>Trending tags</h3>
+              <h3>Active cities</h3>
               <span className="muted">From this feed</span>
             </div>
             <div className="chips">
-              {trendingTags.length === 0 && <p className="muted">Tags appear as people publish.</p>}
-              {trendingTags.map(([tag, count]) => (
-                <button key={tag} className="chip quiet" onClick={() => onSearch?.(tag)}>#{tag} · {count}</button>
+              {activeCities.length === 0 && <p className="muted">Cities appear as people publish.</p>}
+              {activeCities.map((city) => (
+                <button key={`${city.location}-${city.country}`} className="chip quiet" onClick={() => setCityFilter(city.location)}>
+                  {city.location} · {city.count}
+                </button>
               ))}
             </div>
           </section>

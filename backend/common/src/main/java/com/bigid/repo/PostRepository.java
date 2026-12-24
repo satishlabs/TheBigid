@@ -14,12 +14,12 @@ import org.springframework.data.repository.query.Param;
 public interface PostRepository extends JpaRepository<Post, Long> {
 
     @Query("""
-            select distinct p from Post p
-            left join p.tags t
+            select p from Post p
             where (:typesEmpty = true or p.type in :types)
               and (:categoriesEmpty = true or p.category in :categories)
               and (:includeNsfw = true or p.nsfw = false)
               and p.hidden = false
+              and (p.privatePost = false or (:viewerId is not null and p.createdBy.id = :viewerId))
               and (:toFromOnly = false or p.toField is not null or p.fromField is not null)
               and (
                     :q is null or :q = '' or
@@ -29,8 +29,7 @@ public interface PostRepository extends JpaRepository<Post, Long> {
                     lower(coalesce(p.country, '')) like lower(concat('%', :q, '%')) or
                     lower(coalesce(p.toField, '')) like lower(concat('%', :q, '%')) or
                     lower(coalesce(p.fromField, '')) like lower(concat('%', :q, '%')) or
-                    lower(p.createdBy.username) like lower(concat('%', :q, '%')) or
-                    lower(t) like lower(concat('%', :q, '%'))
+                    lower(p.createdBy.username) like lower(concat('%', :q, '%'))
                   )
             """)
     Page<Post> search(
@@ -41,6 +40,7 @@ public interface PostRepository extends JpaRepository<Post, Long> {
             @Param("includeNsfw") boolean includeNsfw,
             @Param("toFromOnly") boolean toFromOnly,
             @Param("q") String q,
+            @Param("viewerId") Long viewerId,
             Pageable pageable);
 
     Page<Post> findByCreatedById(Long userId, Pageable pageable);
@@ -49,6 +49,6 @@ public interface PostRepository extends JpaRepository<Post, Long> {
 
     List<Post> findByEventDateBetween(java.time.Instant from, java.time.Instant to);
 
-    @Query("select p from Post p where p.longitude is not null and p.latitude is not null and p.hidden = false")
+    @Query("select p from Post p where p.longitude is not null and p.latitude is not null and p.hidden = false and p.privatePost = false")
     List<Post> findMappedPosts();
 }

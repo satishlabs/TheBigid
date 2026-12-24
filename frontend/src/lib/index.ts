@@ -14,6 +14,6 @@ export {
   resolvePlace,
   sameCity,
 } from './places'
-export { applyTheme, readTheme, toggleTheme } from './theme'
+export { applyTheme, cycleTheme, isDarkTheme, readTheme, THEMES } from './theme'
 export type { Theme } from './theme'
 export { timeAgo } from './time'

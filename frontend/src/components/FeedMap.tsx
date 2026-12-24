@@ -158,7 +158,7 @@ export function FeedMap({
                         <span className={`chip type-chip type-${point.type.toLowerCase()}`}>{TYPE_META[point.type].label}</span>
                         <strong>{point.title || TYPE_META[point.type].label}</strong>
                         <p>{[point.location, point.country].filter(Boolean).join(', ')}</p>
-                        <button className="linkish" onClick={() => onSelect?.(point.postId)}>Open in feed</button>
+                        <button className="linkish" onClick={() => onSelect?.(point.postId)}>Open details</button>
                       </div>
                     </Popup>
                   </Marker>

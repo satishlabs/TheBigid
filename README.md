@@ -33,7 +33,7 @@ npm install
 npm run dev
 ```
 
-The UI runs at http://localhost:5173 and proxies `/api` to http://localhost:8088.
+The UI runs at http://localhost:5173 and proxies `/api` to http://localhost:8088. Use the theme menu in the top bar to switch Harbor, Slate, Forest, and Midnight.
 
 Seeded local users:
 
@@ -59,7 +59,7 @@ docker compose -f deploy/docker/docker-compose.yml up --build
 - OpenAPI JSON: http://localhost:8088/api/v1/openapi
 - Jenkins: http://localhost:8080
 - PostgreSQL: `localhost:5435`, database `bigid`, user `bigid`, password `bigid`
-- Adminer: http://localhost:8085 (opens the BIGID database and table rows automatically)
+- Adminer: http://localhost:8085 (opens the BIGID database with the BIGID, Slate, and Midnight themes)
 - Database browser: http://localhost:8088/admin/database after logging in as `admin` / `password1`
 
 Host port 5432 is the machine PostgreSQL, which does not contain the BIGID database. Adminer opens the Compose database automatically. `make db` prints tables, row counts, users, and posts.

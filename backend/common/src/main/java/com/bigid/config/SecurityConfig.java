@@ -53,7 +53,7 @@ public class SecurityConfig {
                                 "/v3/api-docs/**",
                                 "/webjars/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/users/me", "/api/v1/users/me/**").authenticated()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/posts", "/api/v1/posts/**", "/api/v1/tags", "/api/v1/maps/**", "/api/v1/media/**", "/api/v1/users/*", "/api/v1/users/*/posts", "/api/v1/users/*/followers", "/api/v1/users/*/following", "/api/v1/events/**", "/api/v1/search", "/api/v1/cities/**", "/api/v1/places").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/posts", "/api/v1/posts/**", "/api/v1/maps/**", "/api/v1/media/**", "/api/v1/users/*", "/api/v1/users/*/posts", "/api/v1/users/*/followers", "/api/v1/users/*/following", "/api/v1/events/**", "/api/v1/search", "/api/v1/cities/**", "/api/v1/places").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth -> oauth.jwt(Customizer.withDefaults()));
         return http.build();

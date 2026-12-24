@@ -9,8 +9,6 @@ import com.bigid.dto.ApiDtos.PageResponse;
 import com.bigid.dto.ApiDtos.PostResponse;
 import com.bigid.dto.ApiDtos.ReplyResponse;
 import com.bigid.dto.ApiDtos.RsvpRequest;
-import com.bigid.dto.ApiDtos.TagCount;
-import com.bigid.dto.ApiDtos.TagsRequest;
 import com.bigid.dto.ApiDtos.VoteRequest;
 import com.bigid.security.CurrentUser;
 import com.bigid.service.PostService;
@@ -36,7 +34,7 @@ import org.springframework.http.ResponseEntity;
 
 @RestController
 @RequestMapping("/api/v1")
-@Tag(name = "Posts", description = "Feed, posts, votes, comments, replies, saves, follows, and tags")
+@Tag(name = "Posts", description = "Feed, posts, votes, comments, replies, saves, and follows")
 public class PostController {
 
     private final PostService postService;
@@ -47,13 +45,6 @@ public class PostController {
         this.postService = postService;
         this.socialService = socialService;
         this.currentUser = currentUser;
-    }
-
-    @GetMapping("/tags")
-    @SecurityRequirements
-    @Operation(summary = "List tags used on public posts")
-    public List<TagCount> tags() {
-        return postService.tags();
     }
 
     @GetMapping("/posts")
@@ -132,7 +123,7 @@ public class PostController {
     @SecurityRequirements
     @Operation(summary = "List comments and replies for a post")
     public List<CommentResponse> comments(@PathVariable Long id) {
-        return postService.listComments(id);
+        return postService.listComments(id, currentUser.optional());
     }
 
     @PostMapping("/posts/{id}/comments")
@@ -187,11 +178,5 @@ public class PostController {
     @Operation(summary = "Enable or disable notifications for a followed post")
     public PostResponse notifications(@PathVariable Long id, @RequestBody NotificationToggleRequest request) {
         return postService.setNotifications(currentUser.require(), id, request.enabled());
-    }
-
-    @PutMapping("/posts/{id}/tags")
-    @Operation(summary = "Replace tags on a post owned by the current user")
-    public PostResponse tags(@PathVariable Long id, @RequestBody TagsRequest request) {
-        return postService.updateTags(currentUser.require(), id, request.tags());
     }
 }

@@ -26,6 +26,7 @@ describe('App', () => {
       </MemoryRouter>,
     )
     expect(await screen.findByText('Log in')).toBeTruthy()
-    expect(screen.getByPlaceholderText('Search as you type: posts, places, tags')).toBeTruthy()
+    expect(screen.getByPlaceholderText('Search as you type: posts, people, places')).toBeTruthy()
+    expect(screen.getByLabelText('Choose theme')).toBeTruthy()
   })
 })

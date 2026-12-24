@@ -21,7 +21,7 @@ import {
 } from '@/pages'
 import { useCompose } from '@/context/compose'
 import { useAuthDialog } from '@/context/auth-dialog'
-import { applyTheme, readTheme, toggleTheme, type Theme } from '@/lib/theme'
+import { applyTheme, cycleTheme, isDarkTheme, readTheme, THEMES, type Theme } from '@/lib/theme'
 import { timeAgo } from '@/lib/time'
 import type { NotificationItem, SearchResult } from '@/types'
 
@@ -59,6 +59,8 @@ export default function App() {
   const searchRef = useRef<HTMLInputElement>(null)
   const seenNotes = useRef<Set<number>>(new Set())
   const [theme, setTheme] = useState<Theme>(readTheme())
+  const [themeOpen, setThemeOpen] = useState(false)
+  const themeRef = useRef<HTMLDivElement>(null)
   const [helpOpen, setHelpOpen] = useState(false)
   const [messagesOpen, setMessagesOpen] = useState(false)
   const [unreadMessages, setUnreadMessages] = useState(0)
@@ -213,6 +215,7 @@ export default function App() {
     const onPointer = (event: MouseEvent) => {
       if (!notesRef.current?.contains(event.target as Node)) setOpenNotes(false)
       if (!menuRef.current?.contains(event.target as Node)) setOpenMenu(false)
+      if (!themeRef.current?.contains(event.target as Node)) setThemeOpen(false)
     }
     document.addEventListener('mousedown', onPointer)
     return () => document.removeEventListener('mousedown', onPointer)
@@ -238,7 +241,7 @@ export default function App() {
       }
       if (event.key === 'd') {
         event.preventDefault()
-        setTheme(toggleTheme())
+        setTheme(cycleTheme())
       }
     }
     window.addEventListener('keydown', onKey)
@@ -271,14 +274,14 @@ export default function App() {
           >
             <input
               ref={searchRef}
-              placeholder="Search as you type: posts, places, tags"
+              placeholder="Search as you type: posts, people, places"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               onFocus={() => { if (searchHits) setSearchOpen(true) }}
             />
             {searchOpen && searchHits && (
               <div className="search-panel">
-                {searchHits.posts.length === 0 && searchHits.people.length === 0 && searchHits.places.length === 0 && searchHits.tags.length === 0 && (
+                {searchHits.posts.length === 0 && searchHits.people.length === 0 && searchHits.places.length === 0 && (
                   <p className="muted">No matches yet.</p>
                 )}
                 {searchHits.posts.slice(0, 5).map((post) => (
@@ -299,40 +302,49 @@ export default function App() {
                     <span>{place.subtitle || 'Place'}</span>
                   </Link>
                 ))}
-                {searchHits.tags.slice(0, 4).map((tag) => (
-                  <button
-                    key={`tag-${tag.tag}`}
-                    type="button"
-                    onClick={() => {
-                      setSearch(tag.tag)
-                      setSearchOpen(false)
-                      navigate({ pathname: '/', search: `q=${encodeURIComponent(tag.tag)}` })
-                    }}
-                  >
-                    <strong>#{tag.tag}</strong>
-                    <span>{tag.count} IDs</span>
-                  </button>
-                ))}
               </div>
             )}
           </form>
           <div className="topbar-actions">
-            <button
-              className="icon-btn compact"
-              onClick={() => setTheme(toggleTheme())}
-              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-            >
-              {theme === 'dark' ? (
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-                  <circle cx="12" cy="12" r="4" />
-                  <path d="M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4" />
-                </svg>
-              ) : (
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-                  <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4 7 7 0 0 0 20 14.5z" />
-                </svg>
+            <div className="theme-picker" ref={themeRef}>
+              <button
+                className="icon-btn compact"
+                onClick={() => { setThemeOpen((value) => !value); setOpenNotes(false); setOpenMenu(false) }}
+                aria-label="Choose theme"
+                aria-expanded={themeOpen}
+              >
+                {isDarkTheme(theme) ? (
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                    <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4 7 7 0 0 0 20 14.5z" />
+                  </svg>
+                ) : (
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                    <circle cx="12" cy="12" r="4" />
+                    <path d="M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4" />
+                  </svg>
+                )}
+              </button>
+              {themeOpen && (
+                <div className="menu pop theme-menu">
+                  {THEMES.map((item) => (
+                    <button
+                      key={item.id}
+                      className={theme === item.id ? 'active' : ''}
+                      onClick={() => {
+                        setTheme(item.id)
+                        setThemeOpen(false)
+                      }}
+                    >
+                      <span className={`theme-swatch theme-swatch-${item.id}`} aria-hidden="true" />
+                      <span>
+                        <strong>{item.label}</strong>
+                        <em>{item.hint}</em>
+                      </span>
+                    </button>
+                  ))}
+                </div>
               )}
-            </button>
+            </div>
             <button className="icon-btn compact" onClick={() => setHelpOpen(true)} aria-label="Keyboard shortcuts">?</button>
             {!user && <button className="text-link" onClick={openRegister}>Create account</button>}
             {!user && <button className="btn" onClick={openLogin}>Log in</button>}
@@ -447,7 +459,7 @@ export default function App() {
           <div className="help-card">
             <p><kbd>/</kbd> Search</p>
             <p><kbd>n</kbd> Create an ID</p>
-            <p><kbd>d</kbd> Toggle dark mode</p>
+            <p><kbd>d</kbd> Cycle themes</p>
             <p><kbd>?</kbd> Show this help</p>
             <button className="btn" onClick={() => setHelpOpen(false)}>Close</button>
           </div>

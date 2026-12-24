@@ -54,7 +54,7 @@ public class DiscoveryController {
 
     @GetMapping("/search")
     @SecurityRequirements
-    @Operation(summary = "Search posts, people, places, and tags")
+    @Operation(summary = "Search posts, people, and places")
     public SearchResponse search(
             @RequestParam(required = false) String q,
             @RequestParam(required = false) String type,

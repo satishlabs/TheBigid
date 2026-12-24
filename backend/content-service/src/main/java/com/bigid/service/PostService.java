@@ -20,7 +20,6 @@ import com.bigid.dto.ApiDtos.MapPoint;
 import com.bigid.dto.ApiDtos.PageResponse;
 import com.bigid.dto.ApiDtos.PostResponse;
 import com.bigid.dto.ApiDtos.ReplyResponse;
-import com.bigid.dto.ApiDtos.TagCount;
 import com.bigid.dto.ApiDtos.VoteRequest;
 import com.bigid.dto.ApiDtos.VoteState;
 import com.bigid.exception.ApiException;
@@ -41,14 +40,12 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Value;
@@ -129,7 +126,7 @@ public class PostService {
         post.setToField(request.toField());
         post.setFromField(request.fromField());
         post.setEventDate(request.eventDate());
-        post.setTags(normalizeTags(request.tags()));
+        post.setPrivatePost(Boolean.TRUE.equals(request.privatePost()));
         posts.save(post);
         social.deleteDraft(author);
         events.publish(EventPublisher.POSTS, DomainEvent.of("POST_CREATED", author.getId(), author.getId(), post.getId(), post.getTitle()));
@@ -158,7 +155,7 @@ public class PostService {
         post.setToField(request.toField());
         post.setFromField(request.fromField());
         post.setEventDate(request.eventDate());
-        post.setTags(normalizeTags(request.tags()));
+        post.setPrivatePost(Boolean.TRUE.equals(request.privatePost()));
         post.setUpdatedAt(Instant.now());
         return toResponse(post, author);
     }
@@ -231,6 +228,7 @@ public class PostService {
                     includeNsfw,
                     toFromOnly,
                     q,
+                    viewer.getId(),
                     Pageable.unpaged()).getContent());
             matched.removeIf(post -> !social.canSee(post, viewer));
             matched.sort(Comparator
@@ -247,6 +245,7 @@ public class PostService {
                     includeNsfw,
                     toFromOnly,
                     q,
+                    viewer.getId(),
                     Pageable.unpaged(sortSpec)).getContent());
             matched.removeIf(post -> !social.canSee(post, viewer));
             return slice(matched.stream().map(post -> toResponse(post, viewer)).toList(), page, size);
@@ -259,27 +258,9 @@ public class PostService {
                 includeNsfw,
                 toFromOnly,
                 q,
+                viewer == null ? null : viewer.getId(),
                 PageRequest.of(Math.max(page, 0), size, sortSpec));
         return toPage(result, viewer);
-    }
-
-    @Transactional(readOnly = true)
-    public List<TagCount> tags() {
-        Map<String, Long> counts = new HashMap<>();
-        for (Post post : posts.findAll()) {
-            if (post.isNsfw() || post.isHidden()) {
-                continue;
-            }
-            for (String tag : post.getTags()) {
-                if (tag != null && !tag.isBlank()) {
-                    counts.merge(tag, 1L, Long::sum);
-                }
-            }
-        }
-        return counts.entrySet().stream()
-                .sorted(Map.Entry.<String, Long>comparingByValue().reversed().thenComparing(Map.Entry.comparingByKey()))
-                .map(entry -> new TagCount(entry.getKey(), entry.getValue()))
-                .toList();
     }
 
     @Transactional(readOnly = true)
@@ -315,7 +296,7 @@ public class PostService {
 
     @Transactional
     public PostResponse vote(UserAccount user, Long postId, VoteRequest request) {
-        Post post = requirePost(postId);
+        Post post = requireVisible(postId, user);
         PostVote vote = postVotes.findByPostIdAndUserId(postId, user.getId()).orElseGet(() -> {
             PostVote created = new PostVote();
             created.setPostId(postId);
@@ -381,7 +362,7 @@ public class PostService {
 
     @Transactional
     public CommentResponse addComment(UserAccount user, Long postId, CommentRequest request) {
-        Post post = requirePost(postId);
+        Post post = requireVisible(postId, user);
         Comment comment = new Comment();
         comment.setPostId(postId);
         comment.setUser(user);
@@ -395,8 +376,8 @@ public class PostService {
     }
 
     @Transactional(readOnly = true)
-    public List<CommentResponse> listComments(Long postId) {
-        requirePost(postId);
+    public List<CommentResponse> listComments(Long postId, UserAccount viewer) {
+        requireVisible(postId, viewer);
         return comments.findByPostIdOrderByCreatedAtAsc(postId).stream().map(this::toComment).toList();
     }
 
@@ -404,6 +385,7 @@ public class PostService {
     public ReplyResponse addReply(UserAccount user, Long commentId, CommentRequest request) {
         Comment comment = comments.findById(commentId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Comment not found"));
+        requireVisible(comment.getPostId(), user);
         Reply reply = new Reply();
         reply.setCommentId(commentId);
         reply.setPostId(comment.getPostId());
@@ -422,6 +404,7 @@ public class PostService {
         }
         Comment comment = comments.findById(commentId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Comment not found"));
+        requireVisible(comment.getPostId(), user);
         CommentVote vote = commentVotes.findByCommentIdAndUserId(commentId, user.getId()).orElseGet(() -> {
             CommentVote created = new CommentVote();
             created.setCommentId(commentId);
@@ -444,6 +427,7 @@ public class PostService {
     public ReplyResponse voteReply(UserAccount user, Long replyId) {
         Reply reply = replies.findById(replyId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Reply not found"));
+        requireVisible(reply.getPostId(), user);
         if (replyVotes.findByReplyIdAndUserId(replyId, user.getId()).isEmpty()) {
             ReplyVote vote = new ReplyVote();
             vote.setReplyId(replyId);
@@ -456,7 +440,7 @@ public class PostService {
 
     @Transactional
     public PostResponse save(UserAccount user, Long postId) {
-        Post post = requirePost(postId);
+        Post post = requireVisible(postId, user);
         if (!savedPosts.existsByUserIdAndPostId(user.getId(), postId)) {
             SavedPost saved = new SavedPost();
             saved.setUserId(user.getId());
@@ -470,7 +454,7 @@ public class PostService {
 
     @Transactional
     public PostResponse unsave(UserAccount user, Long postId) {
-        Post post = requirePost(postId);
+        Post post = requireVisible(postId, user);
         if (savedPosts.existsByUserIdAndPostId(user.getId(), postId)) {
             savedPosts.deleteByUserIdAndPostId(user.getId(), postId);
             post.setSavedCount(Math.max(0, post.getSavedCount() - 1));
@@ -480,7 +464,7 @@ public class PostService {
 
     @Transactional
     public PostResponse follow(UserAccount user, Long postId) {
-        Post post = requirePost(postId);
+        Post post = requireVisible(postId, user);
         if (post.getCreatedBy().getId().equals(user.getId())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "You cannot follow your own post");
         }
@@ -500,18 +484,7 @@ public class PostService {
         PostFollow follow = follows.findByPostIdAndFollowerId(postId, user.getId())
                 .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "Follow the post first"));
         follow.setNotificationsEnabled(enabled);
-        return toResponse(requirePost(postId), user);
-    }
-
-    @Transactional
-    public PostResponse updateTags(UserAccount user, Long postId, Set<String> tags) {
-        Post post = requirePost(postId);
-        if (!post.getCreatedBy().getId().equals(user.getId())) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "Only the author can change tags");
-        }
-        post.setTags(normalizeTags(tags));
-        post.setUpdatedAt(Instant.now());
-        return toResponse(post, user);
+        return toResponse(requireVisible(postId, user), user);
     }
 
     @Transactional(readOnly = true)
@@ -554,6 +527,14 @@ public class PostService {
         return posts.findById(id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Post not found"));
     }
 
+    private Post requireVisible(Long id, UserAccount viewer) {
+        Post post = requirePost(id);
+        if (!social.canSee(post, viewer)) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Post not found");
+        }
+        return post;
+    }
+
     private PageResponse<PostResponse> toPage(Page<Post> page, UserAccount viewer) {
         return new PageResponse<>(
                 page.getContent().stream().map(post -> toResponse(post, viewer)).toList(),
@@ -581,7 +562,6 @@ public class PostService {
                 post.getId(),
                 post.getTitle(),
                 post.getBody(),
-                post.getTags() == null ? Set.of() : Set.copyOf(post.getTags()),
                 post.getType(),
                 post.getCategory(),
                 post.getUserInputCategory(),
@@ -615,7 +595,8 @@ public class PostService {
                 viewer != null && rsvps.findByUserIdAndPostId(viewer.getId(), post.getId()).map(EventRsvp::isReminder).orElse(false),
                 post.getViewCount(),
                 post.getPinnedCommentId(),
-                false);
+                false,
+                post.isPrivatePost());
     }
 
     public CommentResponse commentView(Comment comment) {
@@ -647,18 +628,6 @@ public class PostService {
                 reply.getUser().getUsername(),
                 reply.getLikeCount(),
                 reply.getCreatedAt());
-    }
-
-    private Set<String> normalizeTags(Collection<String> tags) {
-        if (tags == null) {
-            return new HashSet<>();
-        }
-        return tags.stream()
-                .filter(Objects::nonNull)
-                .map(String::trim)
-                .filter(tag -> !tag.isBlank())
-                .map(tag -> tag.toLowerCase(Locale.ROOT))
-                .collect(Collectors.toCollection(HashSet::new));
     }
 
     private void validateCreate(CreatePostRequest request) {

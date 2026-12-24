@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { api, mediaUrl } from '@/lib/api'
 import { PlaceFields } from './PlaceFields'
 import { PlacePreviewMap } from './FeedMap'
@@ -42,7 +42,6 @@ export function CreatePostForm({
     type: 'GENERAL' as PostType,
     category: 'CASUAL' as PostCategory,
     userInputCategory: '',
-    tags: '',
     location: initialPlace?.location ?? '',
     country: initialPlace?.country ?? '',
     latitude: initialPlace?.latitude != null ? formatCoord(initialPlace.latitude) : '',
@@ -52,6 +51,7 @@ export function CreatePostForm({
     eventDate: '',
     anonymous: false,
     nsfw: false,
+    privatePost: false,
     imagePath: editing?.imagePath ?? '',
   })
 
@@ -63,7 +63,6 @@ export function CreatePostForm({
         type: editing.type,
         category: editing.category,
         userInputCategory: editing.userInputCategory ?? '',
-        tags: editing.tags.join(', '),
         location: editing.location ?? '',
         country: editing.country ?? '',
         latitude: editing.latitude != null ? formatCoord(editing.latitude) : '',
@@ -73,6 +72,7 @@ export function CreatePostForm({
         eventDate: toLocalInput(editing.eventDate),
         anonymous: editing.anonymous,
         nsfw: editing.nsfw,
+        privatePost: Boolean(editing.privatePost),
         imagePath: editing.imagePath ?? '',
       })
       return
@@ -89,8 +89,6 @@ export function CreatePostForm({
     }).catch(() => undefined)
   }, [editing])
 
-  const previewTags = useMemo(() => form.tags.split(',').map((tag) => tag.trim()).filter(Boolean), [form.tags])
-
   const improveWithAi = async () => {
     if (!form.title.trim() && !form.body.trim()) {
       setError('Add a title or details before using AI')
@@ -99,7 +97,7 @@ export function CreatePostForm({
     setAiBusy(true)
     setError('')
     try {
-      const result = await api<{ title?: string; body?: string; tags?: string[]; source?: string }>('/api/v1/ai/assist', {
+      const result = await api<{ title?: string; body?: string; source?: string }>('/api/v1/ai/assist', {
         method: 'POST',
         body: JSON.stringify({ action: 'COMPOSE', title: form.title, body: form.body, type: form.type }),
       })
@@ -107,7 +105,6 @@ export function CreatePostForm({
         ...current,
         title: result.title || current.title,
         body: result.body || current.body,
-        tags: result.tags?.length ? result.tags.join(', ') : current.tags,
       }))
       setAiNote(result.source === 'model' ? 'AI model suggestions applied' : 'BIGID Assist suggestions applied')
       toast('Draft improved')
@@ -189,7 +186,6 @@ export function CreatePostForm({
     try {
       const payload = {
         ...form,
-        tags: previewTags,
         latitude: Number(form.latitude),
         longitude: Number(form.longitude),
         eventDate: form.eventDate ? new Date(form.eventDate).toISOString() : null,
@@ -251,7 +247,7 @@ export function CreatePostForm({
             <button type="button" className="btn secondary" disabled={aiBusy} onClick={() => void improveWithAi()}>
               {aiBusy ? 'Improving...' : 'Improve with AI'}
             </button>
-            <p className="muted">{aiNote || 'Polish the headline, details, and tags before you continue.'}</p>
+            <p className="muted">{aiNote || 'Polish the headline and details before you continue.'}</p>
           </div>
           {form.type === 'EVENT' && (
             <div className="field">
@@ -297,13 +293,6 @@ export function CreatePostForm({
               {fieldErrors.userInputCategory && <small className="error">{fieldErrors.userInputCategory}</small>}
             </div>
           )}
-          <div className="field">
-            <label htmlFor="post-tags">Tags</label>
-            <input id="post-tags" placeholder="Comma separated" value={form.tags} onChange={(e) => setForm({ ...form, tags: e.target.value })} />
-          </div>
-          {previewTags.length > 0 && (
-            <div className="chips">{previewTags.map((tag) => <span className="chip quiet" key={tag}>#{tag}</span>)}</div>
-          )}
           <PlaceFields
             idPrefix="post"
             value={{ country: form.country, location: form.location, latitude: form.latitude, longitude: form.longitude }}
@@ -325,8 +314,19 @@ export function CreatePostForm({
             <span className={`chip type-chip type-${form.type.toLowerCase()}`}>{TYPE_META[form.type].label}</span>
             <h3>{form.title || 'Untitled ID'}</h3>
             <p>{form.body || 'No details yet.'}</p>
-            <p className="muted">{form.location || 'No place'} · {CATEGORY_META[form.category].label}</p>
+            <p className="muted">{form.location || 'No place'} · {CATEGORY_META[form.category].label} · {form.privatePost ? 'Private' : 'Public'}</p>
           </div>
+          <fieldset className="visibility-row">
+            <legend>Who can see this ID</legend>
+            <label className="check-row">
+              <input type="radio" name="post-visibility" checked={!form.privatePost} onChange={() => setForm({ ...form, privatePost: false })} />
+              Public — anyone can find and open this ID
+            </label>
+            <label className="check-row">
+              <input type="radio" name="post-visibility" checked={form.privatePost} onChange={() => setForm({ ...form, privatePost: true })} />
+              Private — only you can open this ID
+            </label>
+          </fieldset>
           <div className="field">
             <label htmlFor="post-to">To</label>
             <input id="post-to" value={form.toField} onChange={(e) => setForm({ ...form, toField: e.target.value })} />

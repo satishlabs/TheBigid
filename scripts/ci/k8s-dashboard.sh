@@ -10,7 +10,7 @@ cluster_ready() {
 
 if ! cluster_ready; then
   echo "==> Kubernetes API is unreachable; starting Minikube"
-  minikube start --driver=docker --memory=5120 --cpus=4
+  minikube start --driver=docker
 fi
 
 if ! cluster_ready; then
@@ -36,8 +36,9 @@ kubectl create clusterrolebinding bigid-dashboard \
 TOKEN="$(kubectl -n kubernetes-dashboard create token bigid-dashboard --duration=24h)"
 
 pkill -f "kubectl -n kubernetes-dashboard port-forward" >/dev/null 2>&1 || true
-kubectl -n kubernetes-dashboard port-forward svc/kubernetes-dashboard "${PORT}:80" >/tmp/bigid-k8s-dashboard.log 2>&1 &
+nohup kubectl -n kubernetes-dashboard port-forward --address 127.0.0.1 svc/kubernetes-dashboard "${PORT}:80" >/tmp/bigid-k8s-dashboard.log 2>&1 &
 echo $! >/tmp/bigid-k8s-dashboard.pid
+disown || true
 
 for i in $(seq 1 30); do
   if curl -fsS --max-time 2 "http://127.0.0.1:${PORT}/" >/dev/null 2>&1; then

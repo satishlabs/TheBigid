@@ -20,7 +20,6 @@ import com.bigid.dto.ApiDtos.PostResponse;
 import com.bigid.dto.ApiDtos.RecapResponse;
 import com.bigid.dto.ApiDtos.SearchHit;
 import com.bigid.dto.ApiDtos.SearchResponse;
-import com.bigid.dto.ApiDtos.TagCount;
 import com.bigid.dto.ApiDtos.TranslateResponse;
 import com.bigid.dto.ApiDtos.UserResponse;
 import com.bigid.event.DomainEvent;
@@ -130,6 +129,7 @@ public class DiscoveryService {
                         false,
                         false,
                         query,
+                        viewer == null ? null : viewer.getId(),
                         Pageable.unpaged())
                 .stream()
                 .filter(post -> social.canSee(post, viewer))
@@ -151,11 +151,7 @@ public class DiscoveryService {
                 .distinct()
                 .limit(8)
                 .toList();
-        List<TagCount> tags = postService.tags().stream()
-                .filter(tag -> query.isBlank() || tag.tag().toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT)))
-                .limit(8)
-                .toList();
-        return new SearchResponse(matchedPosts, people, places, tags);
+        return new SearchResponse(matchedPosts, people, places);
     }
 
     @Transactional
@@ -317,7 +313,7 @@ public class DiscoveryService {
                 .filter(user -> user.getLocation().equalsIgnoreCase(location))
                 .count();
         long postCount = posts.findAll().stream()
-                .filter(post -> post.getLocation() != null && post.getLocation().equalsIgnoreCase(location) && !post.isHidden())
+                .filter(post -> post.getLocation() != null && post.getLocation().equalsIgnoreCase(location) && !post.isHidden() && !post.isPrivatePost())
                 .count();
         String query = location + (nation == null || nation.isBlank() ? "" : ", " + nation);
         String encoded = java.net.URLEncoder.encode(query, java.nio.charset.StandardCharsets.UTF_8);
