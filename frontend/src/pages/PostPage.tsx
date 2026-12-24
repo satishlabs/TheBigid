@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { api } from '../api'
-import { PostCard } from '../components/PostCard'
-import { PostExtras } from '../components/PostExtras'
-import { sameCity } from '../places'
-import type { PageResponse, Post } from '../types'
+import { api } from '@/lib/api'
+import { PostCard } from '@/components/PostCard'
+import { PostExtras } from '@/components/PostExtras'
+import { sameCity } from '@/lib/places'
+import type { PageResponse, Post } from '@/types'
 
 export function PostPage() {
   const { id = '' } = useParams()

@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react'
-import { api, mediaUrl } from '../api'
-import { useAuth } from '../auth'
+import { api, mediaUrl } from '@/lib/api'
+import { useAuth } from '@/context/auth'
 import { PasswordField } from './PasswordField'
 import { PlaceFields } from './PlaceFields'
-import { useToast } from '../toast'
+import { useToast } from '@/context/toast'
 
 type FieldErrors = Partial<Record<'username' | 'email' | 'password' | 'passwordConfirm' | 'dateOfBirth' | 'location' | 'country' | 'latitude' | 'longitude', string>>
 

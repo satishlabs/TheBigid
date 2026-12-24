@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { api } from '../api'
-import type { Happening, Post } from '../types'
+import { api } from '@/lib/api'
+import type { Happening, Post } from '@/types'
 
 export function HappeningStrip({ location, country }: { location?: string; country?: string }) {
   const [data, setData] = useState<Happening>({ today: [], weekend: [] })

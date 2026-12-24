@@ -1,9 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { api, mediaUrl } from '../api'
-import { useAuth } from '../auth'
-import { timeAgo } from '../time'
-import { useToast } from '../toast'
-import type { ConnectionRequest, Conversation, DirectMessage, User } from '../types'
+import { api, mediaUrl } from '@/lib/api'
+import { useAuth } from '@/context/auth'
+import { timeAgo } from '@/lib/time'
+import { useToast } from '@/context/toast'
+import type { ConnectionRequest, Conversation, DirectMessage, User } from '@/types'
 import { Modal } from './Modal'
 
 export function MessagesPanel({ startWith, onClose }: { startWith?: string; onClose: () => void }) {

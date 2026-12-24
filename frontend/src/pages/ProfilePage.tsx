@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { api, mediaUrl } from '../api'
-import { useAuth } from '../auth'
-import { Pagination } from '../components/Pagination'
-import { PostCard } from '../components/PostCard'
-import { useCompose } from '../compose'
-import { resolvePlace } from '../places'
-import type { CityFollow, CollectionItem, PageResponse, Post, Recap, SavedView } from '../types'
+import { api, mediaUrl } from '@/lib/api'
+import { useAuth } from '@/context/auth'
+import { Pagination } from '@/components/Pagination'
+import { PostCard } from '@/components/PostCard'
+import { useCompose } from '@/context/compose'
+import { resolvePlace } from '@/lib/places'
+import type { CityFollow, CollectionItem, PageResponse, Post, Recap, SavedView } from '@/types'
 
 const PAGE_SIZE = 5
 

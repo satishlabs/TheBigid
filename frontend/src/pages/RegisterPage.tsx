@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { Navigate } from 'react-router-dom'
-import { useAuth } from '../auth'
-import { useAuthDialog } from '../auth-dialog'
+import { useAuth } from '@/context/auth'
+import { useAuthDialog } from '@/context/auth-dialog'
 
 export function RegisterPage() {
   const { user, loading } = useAuth()

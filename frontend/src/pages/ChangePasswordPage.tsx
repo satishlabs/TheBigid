@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
-import { api } from '../api'
-import { PasswordField } from '../components/PasswordField'
-import { useToast } from '../toast'
+import { api } from '@/lib/api'
+import { PasswordField } from '@/components/PasswordField'
+import { useToast } from '@/context/toast'
 
 export function ChangePasswordPage() {
   const toast = useToast()

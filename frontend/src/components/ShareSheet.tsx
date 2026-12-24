@@ -1,6 +1,6 @@
-import { useToast } from '../toast'
+import { useToast } from '@/context/toast'
 import { Modal } from './Modal'
-import type { Post } from '../types'
+import type { Post } from '@/types'
 
 function postUrl(post: Post) {
   return `${window.location.origin}/posts/${post.id}`

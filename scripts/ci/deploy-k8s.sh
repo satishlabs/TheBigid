@@ -21,17 +21,49 @@ resources:
   - 05-ingress.yaml
 EOF
 
-if command -v minikube >/dev/null 2>&1 && minikube status >/dev/null 2>&1; then
+cluster_ready() {
+  kubectl cluster-info --request-timeout=8s >/dev/null 2>&1
+}
+
+if ! cluster_ready; then
+  if command -v minikube >/dev/null 2>&1; then
+    echo "==> Kubernetes API is unreachable; starting Minikube"
+    minikube start --driver=docker
+  else
+    echo "Kubernetes is not reachable and minikube is not installed" >&2
+    exit 1
+  fi
+fi
+
+if ! cluster_ready; then
+  echo "Kubernetes API is still unreachable after Minikube start" >&2
+  kubectl cluster-info --request-timeout=8s || true
+  exit 1
+fi
+
+minikube_ready() {
+  python3 - <<'PY'
+import subprocess, sys
+try:
+    sys.exit(subprocess.run(["minikube", "status"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20).returncode)
+except Exception:
+    sys.exit(1)
+PY
+}
+
+if command -v minikube >/dev/null 2>&1 && minikube_ready; then
   echo "==> Loading images into Minikube"
   for service in gateway identity content social notification frontend; do
-    if docker image inspect "bigid-${service}:${IMAGE_TAG}" >/dev/null 2>&1; then
-      minikube image load "bigid-${service}:${IMAGE_TAG}"
-    fi
-    if docker image inspect "bigid-${service}:local" >/dev/null 2>&1; then
+    image="$(image_name "$service")"
+    if docker image inspect "$image" >/dev/null 2>&1; then
+      echo "Loading $image"
+      minikube image load "$image"
+    elif docker image inspect "bigid-${service}:local" >/dev/null 2>&1; then
+      echo "Loading bigid-${service}:local"
       minikube image load "bigid-${service}:local"
-    fi
-    if [[ -n "$IMAGE_REGISTRY" ]] && docker image inspect "$(image_name "$service")" >/dev/null 2>&1; then
-      minikube image load "$(image_name "$service")"
+    else
+      echo "Missing image for $service" >&2
+      exit 1
     fi
   done
   minikube addons enable ingress >/dev/null
@@ -41,14 +73,13 @@ echo "==> Setting Kubernetes image tags"
 python3 - "$TMP_DIR" "$IMAGE_TAG" "$IMAGE_REGISTRY" <<'PY'
 import pathlib, sys
 root, tag, registry = sys.argv[1], sys.argv[2], sys.argv[3]
-prefix = f"{registry.rstrip('/')}/" if registry else ""
 replacements = {
-    "bigid-gateway:local": f"{prefix}bigid-gateway:{tag}",
-    "bigid-identity:local": f"{prefix}bigid-identity:{tag}",
-    "bigid-content:local": f"{prefix}bigid-content:{tag}",
-    "bigid-social:local": f"{prefix}bigid-social:{tag}",
-    "bigid-notification:local": f"{prefix}bigid-notification:{tag}",
-    "bigid-frontend:local": f"{prefix}bigid-frontend:{tag}",
+    "bigid-gateway:local": f"{registry}:gateway-{tag}",
+    "bigid-identity:local": f"{registry}:identity-{tag}",
+    "bigid-content:local": f"{registry}:content-{tag}",
+    "bigid-social:local": f"{registry}:social-{tag}",
+    "bigid-notification:local": f"{registry}:notification-{tag}",
+    "bigid-frontend:local": f"{registry}:frontend-{tag}",
 }
 for path in pathlib.Path(root).glob("*.yaml"):
     text = path.read_text()

@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
-import { LoginForm } from './components/LoginForm'
-import { RegisterForm } from './components/RegisterForm'
-import { Modal } from './components/Modal'
+import { LoginForm } from '@/components/LoginForm'
+import { RegisterForm } from '@/components/RegisterForm'
+import { Modal } from '@/components/Modal'
 
 type AuthMode = 'login' | 'register' | null
 

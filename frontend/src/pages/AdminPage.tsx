@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { api } from '../api'
-import { useAuth } from '../auth'
-import { useToast } from '../toast'
-import type { ModerationActionItem, ReportItem } from '../types'
+import { api } from '@/lib/api'
+import { useAuth } from '@/context/auth'
+import { useToast } from '@/context/toast'
+import type { ModerationActionItem, ReportItem } from '@/types'
 
 export function AdminPage() {
   const { user } = useAuth()
@@ -34,6 +34,7 @@ export function AdminPage() {
         <p className="eyebrow">Moderation</p>
         <h1>Report queue</h1>
         <p>Review reported IDs, hide them from the public feed, restore them, and see the latest moderation actions.</p>
+        <p><Link to="/admin/database">Open database tables and rows</Link></p>
       </div>
       {error && <p className="error">{error}</p>}
       {reports.length === 0 && <div className="card empty">No reports waiting.</div>}

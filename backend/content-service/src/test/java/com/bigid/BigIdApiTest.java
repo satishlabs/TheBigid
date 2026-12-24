@@ -377,6 +377,21 @@ class BigIdApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].action").value("HIDE"))
                 .andExpect(jsonPath("$[0].postId").value(postId));
+
+        mvc.perform(get("/api/v1/admin/db/tables")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.name=='posts')].rowCount").value(hasItem(greaterThanOrEqualTo(1))));
+
+        mvc.perform(get("/api/v1/admin/db/tables/posts")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("posts"))
+                .andExpect(jsonPath("$.rows[0].title").value(notNullValue()));
+
+        mvc.perform(get("/api/v1/admin/db/tables")
+                        .header("Authorization", "Bearer " + reporterToken))
+                .andExpect(status().isForbidden());
     }
 
     @Test

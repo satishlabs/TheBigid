@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react'
-import { useAuth } from '../auth'
+import { useAuth } from '@/context/auth'
 import { PasswordField } from './PasswordField'
-import { api } from '../api'
-import { useToast } from '../toast'
+import { api } from '@/lib/api'
+import { useToast } from '@/context/toast'
 
 export function LoginForm({ onSuccess, onSwitch }: { onSuccess: () => void; onSwitch: () => void }) {
   const { login } = useAuth()

@@ -300,6 +300,22 @@ export interface AiAssist {
   source?: string
 }
 
+export interface DatabaseTable {
+  name: string
+  rowCount: number
+  rowEstimate: number
+}
+
+export interface DatabaseTablePage {
+  name: string
+  columns: string[]
+  rows: Record<string, string | null>[]
+  page: number
+  size: number
+  totalElements: number
+  totalPages: number
+}
+
 export const POST_TYPES: PostType[] = ['GENERAL', 'EVENT', 'VISUAL', 'QUESTION', 'LINK']
 export const POST_CATEGORIES: PostCategory[] = ['BIG', 'FUNNY', 'CASUAL', 'SERIOUS', 'SMALL', 'PROVOCATIVE', '____']
 export const FEED_SORTS: { value: FeedSort; label: string }[] = [

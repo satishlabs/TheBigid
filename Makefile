@@ -37,6 +37,7 @@ docs:
 	@echo "OpenAPI:    http://localhost:8088/api/v1/openapi"
 	@echo "Postgres:   localhost:5435  db=bigid user=bigid"
 	@echo "Adminer:    http://localhost:8085"
+	@echo "DB browser: http://localhost:8088/admin/database  (admin / password1)"
 	@echo "Jenkins CI: http://localhost:8080/job/bigid"
 	@echo "GitHub:     https://github.com/satishlabs/TheBigid"
-	@echo "Docker Hub: https://hub.docker.com/repositories/prasadsatish06"
+	@echo "Docker Hub: https://hub.docker.com/repository/docker/prasadsatish06/thebigid"

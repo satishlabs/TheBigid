@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { api } from '../api'
-import { Pagination } from '../components/Pagination'
-import { timeAgo } from '../time'
-import { useToast } from '../toast'
-import type { NotificationItem } from '../types'
+import { api } from '@/lib/api'
+import { Pagination } from '@/components/Pagination'
+import { timeAgo } from '@/lib/time'
+import { useToast } from '@/context/toast'
+import type { NotificationItem } from '@/types'
 
 const LABELS: Record<string, string> = {
   COMMENT: 'Comment',

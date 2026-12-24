@@ -16,6 +16,7 @@ build_service() {
     --build-arg "MODULE=$module" \
     --build-arg "JAR=$jar" \
     -t "$image" \
+    -t "$(image_latest "$service")" \
     -t "bigid-${service}:local" \
     "$ROOT"
 }
@@ -31,12 +32,13 @@ echo "==> Building $frontend_image"
 docker build \
   -f "$ROOT/deploy/docker/frontend.Dockerfile" \
   -t "$frontend_image" \
+  -t "$(image_latest frontend)" \
   -t "bigid-frontend:local" \
   "$ROOT"
 
 if [[ "${PUSH_IMAGES:-false}" == "true" ]]; then
-  require_cmd docker
   for service in gateway identity content social notification frontend; do
     docker push "$(image_name "$service")"
+    docker push "$(image_latest "$service")"
   done
 fi

@@ -1,7 +1,7 @@
 import { useState, type DragEvent } from 'react'
-import { api, mediaUrl } from '../api'
-import { useAuth } from '../auth'
-import { useToast } from '../toast'
+import { api, mediaUrl } from '@/lib/api'
+import { useAuth } from '@/context/auth'
+import { useToast } from '@/context/toast'
 
 export function ChangeAvatarPage() {
   const { user, refresh } = useAuth()

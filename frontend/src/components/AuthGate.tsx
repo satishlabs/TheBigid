@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { useAuthDialog } from '../auth-dialog'
+import { useAuthDialog } from '@/context/auth-dialog'
 
 export function AuthGate({ children, className }: { children: ReactNode; className?: string }) {
   const { openLogin } = useAuthDialog()

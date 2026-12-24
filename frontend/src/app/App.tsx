@@ -1,27 +1,29 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { api, mediaUrl } from './api'
-import { useAuth } from './auth'
-import { FeedPage } from './pages/FeedPage'
-import { LoginPage } from './pages/LoginPage'
-import { RegisterPage } from './pages/RegisterPage'
-import { ProfilePage } from './pages/ProfilePage'
-import { UserPostsPage } from './pages/UserPostsPage'
-import { NotificationsPage } from './pages/NotificationsPage'
-import { NotificationDetailPage } from './pages/NotificationDetailPage'
-import { ChangePasswordPage } from './pages/ChangePasswordPage'
-import { ChangeAvatarPage } from './pages/ChangeAvatarPage'
-import { PostPage } from './pages/PostPage'
-import { AdminPage } from './pages/AdminPage'
-import { CityPage } from './pages/CityPage'
-import { MessagesPanel } from './components/MessagesPanel'
-import { Modal } from './components/Modal'
-import { MessagesPage } from './pages/MessagesPage'
-import { useCompose } from './compose'
-import { useAuthDialog } from './auth-dialog'
-import { applyTheme, readTheme, toggleTheme, type Theme } from './theme'
-import { timeAgo } from './time'
-import type { NotificationItem, SearchResult } from './types'
+import { api, mediaUrl } from '@/lib/api'
+import { useAuth } from '@/context/auth'
+import { MessagesPanel, Modal } from '@/components'
+import {
+  AdminPage,
+  ChangeAvatarPage,
+  ChangePasswordPage,
+  CityPage,
+  DatabasePage,
+  FeedPage,
+  LoginPage,
+  MessagesPage,
+  NotificationDetailPage,
+  NotificationsPage,
+  PostPage,
+  ProfilePage,
+  RegisterPage,
+  UserPostsPage,
+} from '@/pages'
+import { useCompose } from '@/context/compose'
+import { useAuthDialog } from '@/context/auth-dialog'
+import { applyTheme, readTheme, toggleTheme, type Theme } from '@/lib/theme'
+import { timeAgo } from '@/lib/time'
+import type { NotificationItem, SearchResult } from '@/types'
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth()
@@ -202,6 +204,7 @@ export default function App() {
       '/change-password': 'Change password · BIGID',
       '/change-avatar': 'Change avatar · BIGID',
       '/admin': 'Admin · BIGID',
+      '/admin/database': 'Database · BIGID',
     }
     document.title = titles[location.pathname] ?? (location.pathname.startsWith('/users/') ? `${location.pathname.slice(7)} · BIGID` : 'BIGID')
   }, [location.pathname])
@@ -405,6 +408,7 @@ export default function App() {
                     <Link to="/profile" onClick={() => setOpenMenu(false)}>Profile</Link>
                     <Link to="/messages" onClick={() => setOpenMenu(false)}>Messages</Link>
                     {user.userType === 'ADMIN' && <Link to="/admin" onClick={() => setOpenMenu(false)}>Report queue</Link>}
+                    {user.userType === 'ADMIN' && <Link to="/admin/database" onClick={() => setOpenMenu(false)}>Database</Link>}
                     <Link to="/change-password" onClick={() => setOpenMenu(false)}>Change password</Link>
                     <Link to="/change-avatar" onClick={() => setOpenMenu(false)}>Change avatar</Link>
                     <button onClick={() => {
@@ -434,6 +438,7 @@ export default function App() {
           <Route path="/change-password" element={<RequireAuth><ChangePasswordPage /></RequireAuth>} />
           <Route path="/change-avatar" element={<RequireAuth><ChangeAvatarPage /></RequireAuth>} />
           <Route path="/admin" element={<RequireAuth><AdminPage /></RequireAuth>} />
+          <Route path="/admin/database" element={<RequireAuth><DatabasePage /></RequireAuth>} />
           <Route path="/cities/:location" element={<CityPage />} />
         </Routes>
       </main>

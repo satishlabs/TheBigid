@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { citiesFor, coordsFor, resolvePlace, sameCity } from './places'
+import { citiesFor, coordsFor, resolvePlace, sameCity } from '@/lib/places'
 
 describe('places', () => {
   it('lists cities for a selected country', () => {

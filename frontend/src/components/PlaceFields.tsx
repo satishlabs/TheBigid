@@ -1,4 +1,4 @@
-import { citiesFor, coordsFor, COUNTRIES, formatCoord } from '../places'
+import { citiesFor, coordsFor, COUNTRIES, formatCoord } from '@/lib/places'
 
 export interface PlaceValue {
   country: string

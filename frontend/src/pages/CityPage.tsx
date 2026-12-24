@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { api } from '../api'
-import { PostCard } from '../components/PostCard'
-import type { CityGroup, PlaceDetails } from '../types'
+import { api } from '@/lib/api'
+import { PostCard } from '@/components/PostCard'
+import type { CityGroup, PlaceDetails } from '@/types'
 
 export function CityPage() {
   const { location = '' } = useParams()

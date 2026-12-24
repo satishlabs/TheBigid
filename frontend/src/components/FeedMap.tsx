@@ -1,9 +1,9 @@
 import { useEffect, useMemo } from 'react'
 import L from 'leaflet'
 import { CircleMarker, MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet'
-import { TYPE_META } from '../meta'
-import { countryPlace } from '../places'
-import type { HeatPoint, MapPoint, PeoplePoint, PostType } from '../types'
+import { TYPE_META } from '@/lib/meta'
+import { countryPlace } from '@/lib/places'
+import type { HeatPoint, MapPoint, PeoplePoint, PostType } from '@/types'
 
 const TYPE_COLORS: Record<PostType, string> = {
   GENERAL: '#9f1d16',

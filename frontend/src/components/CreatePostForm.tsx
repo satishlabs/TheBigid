@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { api, mediaUrl } from '../api'
+import { api, mediaUrl } from '@/lib/api'
 import { PlaceFields } from './PlaceFields'
 import { PlacePreviewMap } from './FeedMap'
-import { CATEGORY_META, TYPE_META, firstUrl } from '../meta'
-import { formatCoord, nearestPlace } from '../places'
-import { useToast } from '../toast'
-import type { Post, PostCategory, PostType } from '../types'
-import { POST_CATEGORIES, POST_TYPES } from '../types'
+import { CATEGORY_META, TYPE_META, firstUrl } from '@/lib/meta'
+import { formatCoord, nearestPlace } from '@/lib/places'
+import { useToast } from '@/context/toast'
+import type { Post, PostCategory, PostType } from '@/types'
+import { POST_CATEGORIES, POST_TYPES } from '@/types'
 
 type FieldErrors = Partial<Record<'title' | 'body' | 'eventDate' | 'imagePath' | 'category' | 'userInputCategory' | 'location' | 'country' | 'latitude' | 'longitude', string>>
 

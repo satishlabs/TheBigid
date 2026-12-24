@@ -42,25 +42,61 @@ jobs:
         if: steps.dockerhub.outputs.enabled == 'true'
         env:
           IMAGE_TAG: ${{ steps.meta.outputs.tag }}
-          IMAGE_REGISTRY: prasadsatish06
+          IMAGE_REGISTRY: prasadsatish06/thebigid
           PUSH_IMAGES: "true"
         run: ./scripts/ci/build-images.sh
 
-  deploy:
-    name: Deploy to Kubernetes
+  deploy-dev:
+    name: Deploy dev
     runs-on: ubuntu-latest
     needs: publish
+    environment: dev
+    steps:
+      - uses: actions/checkout@v4
+      - name: Record the automatic dev deployment
+        run: |
+          echo "Dev is the Compose environment."
+          echo "Jenkins deploys Compose automatically after tests on master."
+          echo "Image tag: ${{ needs.publish.outputs.image_tag }}"
+
+  deploy-staging:
+    name: Deploy staging
+    runs-on: ubuntu-latest
+    needs: [publish, deploy-dev]
+    environment: staging
     steps:
       - uses: actions/checkout@v4
       - uses: azure/setup-kubectl@v4
-      - name: Deploy when kubeconfig is configured
+      - name: Deploy staging after approval
         env:
           KUBE_CONFIG_DATA: ${{ secrets.KUBE_CONFIG_DATA }}
           IMAGE_TAG: ${{ needs.publish.outputs.image_tag }}
-          IMAGE_REGISTRY: prasadsatish06
+          IMAGE_REGISTRY: prasadsatish06/thebigid
         run: |
           if [ -z "$KUBE_CONFIG_DATA" ]; then
-            echo "KUBE_CONFIG_DATA is not set; skipping cluster deploy."
+            echo "KUBE_CONFIG_DATA is not set; Jenkins deploys staging after approval."
+            exit 0
+          fi
+          mkdir -p "$HOME/.kube"
+          echo "$KUBE_CONFIG_DATA" | base64 -d > "$HOME/.kube/config"
+          ./scripts/ci/deploy-k8s.sh
+
+  deploy-production:
+    name: Deploy production
+    runs-on: ubuntu-latest
+    needs: [publish, deploy-staging]
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-kubectl@v4
+      - name: Deploy production after approval
+        env:
+          KUBE_CONFIG_DATA: ${{ secrets.KUBE_CONFIG_DATA }}
+          IMAGE_TAG: ${{ needs.publish.outputs.image_tag }}
+          IMAGE_REGISTRY: prasadsatish06/thebigid
+        run: |
+          if [ -z "$KUBE_CONFIG_DATA" ]; then
+            echo "KUBE_CONFIG_DATA is not set; Jenkins deploys production after approval."
             exit 0
           fi
           mkdir -p "$HOME/.kube"

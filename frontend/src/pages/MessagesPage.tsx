@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom'
-import { MessagesPanel } from '../components/MessagesPanel'
+import { MessagesPanel } from '@/components/MessagesPanel'
 
 export function MessagesPage() {
   const navigate = useNavigate()

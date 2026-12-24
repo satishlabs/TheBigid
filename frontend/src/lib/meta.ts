@@ -1,4 +1,4 @@
-import type { PostCategory, PostType } from './types'
+import type { PostCategory, PostType } from '@/types'
 
 export const TYPE_META: Record<PostType, { label: string; hint: string; verb: string }> = {
   GENERAL: { label: 'Idea', hint: 'A thought worth sharing', verb: 'Share an idea' },
@@ -27,4 +27,4 @@ export function firstUrl(text?: string) {
   return text?.match(/https?:\/\/[^\s]+/i)?.[0]
 }
 
-export { COUNTRIES } from './places'
+export { COUNTRIES } from '@/lib/places'

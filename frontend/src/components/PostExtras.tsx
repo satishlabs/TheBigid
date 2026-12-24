@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import { api } from '../api'
-import { useAuth } from '../auth'
-import { useToast } from '../toast'
-import type { CollectionItem, Insights, PlaceDetails, Poll, Post } from '../types'
+import { api } from '@/lib/api'
+import { useAuth } from '@/context/auth'
+import { useToast } from '@/context/toast'
+import type { CollectionItem, Insights, PlaceDetails, Poll, Post } from '@/types'
 
 type Going = { postId: number; count: number; people: { username: string }[] }
 

@@ -1504,7 +1504,31 @@ html[data-theme="dark"] .auth-modal-brand { background: #0b1b2b; }
 }
 html[data-theme="dark"] .live-toast { background: #1d3344; }
 
+.db-layout { display: grid; grid-template-columns: 240px 1fr; gap: 16px; align-items: start; }
+.db-tables { display: flex; flex-direction: column; gap: 6px; max-height: 70vh; overflow: auto; }
+.db-tables h2 { margin: 0 0 8px; font-size: 1rem; }
+.db-table-btn {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.db-table-btn span { color: var(--muted); font-size: 0.85rem; }
+.db-table-btn.active, .db-table-btn:hover { background: rgba(15, 39, 64, 0.06); }
+.db-scroll { overflow: auto; max-height: 62vh; }
+.db-grid { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.db-grid th, .db-grid td { border-bottom: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; white-space: nowrap; }
+.db-grid th { position: sticky; top: 0; background: var(--surface); }
+
 @media (max-width: 720px) {
+  .db-layout { grid-template-columns: 1fr; }
   .happening-grid { grid-template-columns: 1fr; }
   .messages-layout { grid-template-columns: 1fr; }
   .actions-meta {

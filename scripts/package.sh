@@ -17,7 +17,10 @@ cp "$ROOT/backend/notification-service/target/notification-service.jar" "$OUT/ba
 
 npm --prefix "$ROOT/frontend" ci || npm --prefix "$ROOT/frontend" install
 npm --prefix "$ROOT/frontend" run build
-cp -R "$ROOT/frontend/dist/." "$OUT/frontend/"
+mkdir -p "$OUT/frontend/dist" "$OUT/frontend/src"
+cp -R "$ROOT/frontend/dist/." "$OUT/frontend/dist/"
+cp -R "$ROOT/frontend/src/." "$OUT/frontend/src/"
+cp "$ROOT/frontend/package.json" "$ROOT/frontend/vite.config.ts" "$OUT/frontend/"
 
 cp -R "$ROOT/deploy/." "$OUT/deploy/"
 cp "$ROOT/README.md" "$ROOT/Jenkinsfile" "$ROOT/.env.example" "$OUT/"

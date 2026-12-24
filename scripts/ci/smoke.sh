@@ -24,13 +24,19 @@ case "$TARGET" in
     check "http://localhost:8085/" 200
     ;;
   k8s)
-    if command -v minikube >/dev/null 2>&1 && minikube status >/dev/null 2>&1; then
-      ip="$(minikube ip)"
-      check "http://${ip}:30088/" 200
-      check "http://${ip}:30088/api/v1/posts?size=1" 200
-    else
-      kubectl -n bigid get deploy,svc,ingress
-    fi
+    kubectl -n bigid get deploy,svc --request-timeout=15s
+    kubectl -n bigid port-forward svc/frontend 30088:80 >/tmp/bigid-k8s-pf.log 2>&1 &
+    pf_pid=$!
+    trap 'kill "$pf_pid" >/dev/null 2>&1 || true' EXIT
+    for i in $(seq 1 20); do
+      if curl -fsS --max-time 2 http://127.0.0.1:30088/ >/dev/null 2>&1; then
+        break
+      fi
+      sleep 1
+    done
+    check "http://127.0.0.1:30088/" 200
+    check "http://127.0.0.1:30088/api/v1/posts?size=1" 200
+    kill "$pf_pid" >/dev/null 2>&1 || true
     ;;
   *)
     echo "Usage: $0 compose|k8s" >&2

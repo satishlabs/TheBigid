@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
-import { UserActionsModal } from './components/UserActionsModal'
+import { UserActionsModal } from '@/components/UserActionsModal'
 
 type PeopleApi = {
   openPerson: (username: string) => void

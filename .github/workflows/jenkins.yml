@@ -27,3 +27,5 @@ jobs:
           bash -n scripts/db.sh
           grep -q "checkout scm" Jenkinsfile
           grep -q "scripts/ci/test.sh" Jenkinsfile
+          grep -q "Approve staging" Jenkinsfile
+          grep -q "Approve production" Jenkinsfile

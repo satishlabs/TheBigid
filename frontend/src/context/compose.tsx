@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
-import { CreatePostForm } from './components/CreatePostForm'
-import { Modal } from './components/Modal'
-import type { Post } from './types'
+import { CreatePostForm } from '@/components/CreatePostForm'
+import { Modal } from '@/components/Modal'
+import type { Post } from '@/types'
 
 type ComposeApi = {
   openComposer: (onCreated?: (post: Post) => void, initialPlace?: { location?: string; country?: string; latitude?: number; longitude?: number }) => void

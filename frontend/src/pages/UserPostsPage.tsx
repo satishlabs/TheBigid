@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { api, mediaUrl } from '../api'
-import { useAuth } from '../auth'
-import { useAuthDialog } from '../auth-dialog'
-import { Pagination } from '../components/Pagination'
-import { PostCard } from '../components/PostCard'
-import { MessagesPanel } from '../components/MessagesPanel'
-import { Modal } from '../components/Modal'
-import { useToast } from '../toast'
-import type { Post, User } from '../types'
+import { api, mediaUrl } from '@/lib/api'
+import { useAuth } from '@/context/auth'
+import { useAuthDialog } from '@/context/auth-dialog'
+import { Pagination } from '@/components/Pagination'
+import { PostCard } from '@/components/PostCard'
+import { MessagesPanel } from '@/components/MessagesPanel'
+import { Modal } from '@/components/Modal'
+import { useToast } from '@/context/toast'
+import type { Post, User } from '@/types'
 
 const PAGE_SIZE = 5
 

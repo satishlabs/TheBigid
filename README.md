@@ -60,11 +60,12 @@ docker compose -f deploy/docker/docker-compose.yml up --build
 - Jenkins: http://localhost:8080
 - PostgreSQL: `localhost:5435`, database `bigid`, user `bigid`, password `bigid`
 - Adminer: http://localhost:8085
+- Database browser: http://localhost:8088/admin/database after logging in as `admin` / `password1`
 
-Host port 5432 is the machine PostgreSQL, which does not contain the BIGID database. Open Adminer, keep System PostgreSQL, server `postgres`, username `bigid`, password `bigid`, database `bigid`.
+Host port 5432 is the machine PostgreSQL, which does not contain the BIGID database. Adminer opens the Compose database automatically. `make db` prints tables, row counts, users, and posts.
 
 ```bash
-make db    # list Compose databases and tables
+make db    # list Compose databases, tables, and sample rows
 ```
 
 In Swagger UI, call `/api/v1/auth/login`, copy the `token`, click **Authorize**, and paste the JWT.
@@ -90,13 +91,13 @@ make jenkins-up    # Jenkins job at http://localhost:8080/job/bigid
 Repository: https://github.com/satishlabs/TheBigid
 
 - `.github/workflows/ci.yml` runs on every push and pull request: tests, image builds, and a Compose smoke test on `master`/`main`.
-- `.github/workflows/cd.yml` publishes images to Docker Hub `prasadsatish06` on `master`/`main`. Add repository secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`. If `KUBE_CONFIG_DATA` is set to a base64-encoded kubeconfig, CD also deploys to Kubernetes.
+- `.github/workflows/cd.yml` publishes images to Docker Hub `prasadsatish06/thebigid` on `master`/`main`. Add repository secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`. Dev deploys automatically. Staging and production use GitHub environments and wait for approval. If `KUBE_CONFIG_DATA` is set to a base64-encoded kubeconfig, those approved jobs also deploy to Kubernetes.
 
 ### Jenkins
 
 Jenkins is the host controller at http://localhost:8080.
 
-The `bigid` job checks out https://github.com/satishlabs/TheBigid.git, then tests, packages, builds `prasadsatish06/bigid-*` images, pushes them to Docker Hub, deploys Compose, and deploys Kubernetes when `kubectl` can reach a cluster. It polls GitHub every 5 minutes.
+The `bigid` job checks out https://github.com/satishlabs/TheBigid.git, then tests, packages, builds `prasadsatish06/thebigid:<service>-<tag>` images, and pushes them to Docker Hub. After a successful build it deploys **dev** (Compose) automatically. **Staging** and **production** wait for a Jenkins approval before Kubernetes is deployed. If the cluster API is down, the job starts Minikube and continues the deploy. It polls GitHub every 2 minutes, so a commit that is pushed to `master` starts the pipeline without a manual build.
 
 ### Kubernetes
 
